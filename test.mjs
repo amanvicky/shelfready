@@ -1,0 +1,70 @@
+import assert from 'node:assert';
+import { createRequire } from 'node:module';
+const C = createRequire(import.meta.url)('./core.js');
+let n = 0;
+const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
+
+t('presets cover marketplaces', () => {
+  assert.deepEqual(Object.keys(C.PRESETS).sort(),
+    ['amazon', 'etsy', 'meesho', 'shopify', 'transparent', 'woo']);
+  assert.equal(C.PRESETS.amazon.w, 2000);
+  assert.equal(C.PRESETS.etsy.h, 2025);
+});
+t('sku naming', () => {
+  assert.equal(C.skuName('IMG 1234.jpg', 'SHOE-RED-9', 'amazon'), 'SHOE-RED-9-amazon.jpg');
+  assert.equal(C.skuName('IMG 1234.jpg', '', 'transparent'), 'IMG-1234-transparent.png');
+  assert.equal(C.skuName('a.jpg', 'SKU/1', 'etsy'), 'SKU-1-etsy.jpg');
+});
+t('sku csv parse', () => {
+  const m = C.parseSkuCsv('filename,sku\nIMG1.jpg,ABC-1\nimg2.png, ABC-2 \n');
+  assert.equal(m['img1.jpg'], 'ABC-1');
+  assert.equal(m['img2.png'], 'ABC-2');
+});
+t('quality flags', () => {
+  assert.deepEqual(C.qualityFlags({ width: 2000, height: 2000, sharpness: 200, meanLuma: 140 }), []);
+  assert.ok(C.qualityFlags({ width: 600, height: 600, sharpness: 200, meanLuma: 140 }).includes('low-resolution'));
+  assert.ok(C.qualityFlags({ width: 2000, height: 2000, sharpness: 20, meanLuma: 140 }).includes('possibly-blurry'));
+  assert.ok(C.qualityFlags({ width: 2000, height: 2000, sharpness: 200, meanLuma: 10 }).includes('very-dark'));
+});
+t('duplicates', () => {
+  assert.deepEqual(C.duplicateGroups([{ hash: 'a' }, { hash: 'b' }, { hash: 'a' }]), [[0, 2]]);
+  assert.deepEqual(C.duplicateGroups([{ hash: 'a' }, { hash: 'b' }]), []);
+});
+t('fit rect centres with padding', () => {
+  const r = C.fitRect(1000, 500, C.PRESETS.amazon);
+  assert.equal(r.x + r.w / 2, 1000);
+  assert.ok(r.w <= 2000 * 0.88 + 1);
+});
+t('background alpha feather', () => {
+  assert.equal(C.bgAlpha(0, 48), 0);
+  assert.equal(C.bgAlpha(48, 48), 0);
+  assert.equal(C.bgAlpha(200, 48), 255);
+  const mid = C.bgAlpha(62, 48);
+  assert.ok(mid > 0 && mid < 255);
+});
+t('licence checksum', () => {
+  const body = 'ABCD1234';
+  const key = 'CPP-ABCD-1234-' + C.licenceChecksum(body);
+  assert.equal(C.validLicence(key), true);
+  assert.equal(C.validLicence('CPP-ABCD-1234-XXXX'), false);
+  assert.equal(C.validLicence('nonsense'), false);
+  assert.equal(C.validLicence(key.toLowerCase()), true);
+});
+t('free gate', () => {
+  assert.equal(C.canProcess(10, ['amazon'], false).ok, true);
+  assert.equal(C.canProcess(11, ['amazon'], false).ok, false);
+  assert.equal(C.canProcess(5, ['etsy'], false).ok, false);
+  assert.equal(C.canProcess(500, ['etsy', 'shopify'], true).ok, true);
+});
+t('zip store structure', () => {
+  const zip = C.zipStore([
+    { name: 'amazon/a.jpg', bytes: new TextEncoder().encode('hello') },
+    { name: 'etsy/a.jpg', bytes: new TextEncoder().encode('world!') },
+  ]);
+  const dv = new DataView(zip.buffer);
+  assert.equal(dv.getUint32(0, true), 0x04034b50);
+  assert.equal(dv.getUint32(zip.length - 22, true), 0x06054b50);
+  assert.equal(dv.getUint16(zip.length - 22 + 10, true), 2);
+  assert.equal(C.crc32(new TextEncoder().encode('123456789')), 0xCBF43926);
+});
+console.log(n + ' tests passed');

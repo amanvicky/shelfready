@@ -1,0 +1,154 @@
+// Catalogue Photo Pack - shared logic. Runs in the browser and in tests.
+(function (root) {
+  'use strict';
+  var PRESETS = {
+    amazon:  { label: 'Amazon',      w: 2000, h: 2000, bg: 'white',       pad: 0.06 },
+    shopify: { label: 'Shopify',     w: 2048, h: 2048, bg: 'white',       pad: 0.08 },
+    etsy:    { label: 'Etsy',        w: 2700, h: 2025, bg: 'white',       pad: 0.07 },
+    woo:     { label: 'WooCommerce', w: 1200, h: 1200, bg: 'white',       pad: 0.08 },
+    meesho:  { label: 'Meesho',      w: 1080, h: 1080, bg: 'white',       pad: 0.06 },
+    transparent: { label: 'Transparent PNG', w: 2000, h: 2000, bg: 'transparent', pad: 0.06 }
+  };
+  var FREE_LIMIT = 10;
+  var FREE_PRESETS = ['amazon'];
+
+  function skuName(filename, sku, presetKey, index) {
+    var base = (sku && String(sku).trim()) || String(filename || 'photo').replace(/\.[^.]+$/, '');
+    base = base.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'photo';
+    var ext = PRESETS[presetKey] && PRESETS[presetKey].bg === 'transparent' ? 'png' : 'jpg';
+    var n = index ? '-' + (index + 1) : '';
+    return base + n + '-' + presetKey + '.' + ext;
+  }
+
+  function parseSkuCsv(text) {
+    var map = {};
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var parts = line.split(',').map(function (s) { return s.trim(); });
+      if (parts.length >= 2 && parts[0] && parts[1] && !/^file(name)?$/i.test(parts[0])) {
+        map[parts[0].toLowerCase()] = parts[1];
+      }
+    });
+    return map;
+  }
+
+  // pixels: {width,height,sharpness (0..), meanLuma}
+  function qualityFlags(p) {
+    var flags = [];
+    if (!p || !p.width) return ['unreadable'];
+    if (Math.min(p.width, p.height) < 800) flags.push('low-resolution');
+    if (typeof p.sharpness === 'number' && p.sharpness < 60) flags.push('possibly-blurry');
+    if (typeof p.meanLuma === 'number' && p.meanLuma < 35) flags.push('very-dark');
+    if (typeof p.meanLuma === 'number' && p.meanLuma > 245) flags.push('blown-out');
+    if (p.touchesEdge) flags.push('product-touches-edge');
+    return flags;
+  }
+
+  function duplicateGroups(items) {
+    var byHash = {};
+    items.forEach(function (it, i) {
+      if (!it.hash) return;
+      (byHash[it.hash] = byHash[it.hash] || []).push(i);
+    });
+    return Object.keys(byHash).filter(function (k) { return byHash[k].length > 1; })
+      .map(function (k) { return byHash[k]; });
+  }
+
+  // Fit source box inside preset canvas with padding. Returns draw rect.
+  function fitRect(srcW, srcH, preset) {
+    var availW = preset.w * (1 - preset.pad * 2);
+    var availH = preset.h * (1 - preset.pad * 2);
+    var scale = Math.min(availW / srcW, availH / srcH);
+    var w = Math.round(srcW * scale), h = Math.round(srcH * scale);
+    return { x: Math.round((preset.w - w) / 2), y: Math.round((preset.h - h) / 2), w: w, h: h };
+  }
+
+  // Colour distance used by background removal.
+  function colourDist(r1, g1, b1, r2, g2, b2) {
+    var dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
+    return Math.sqrt(dr * dr + dg * dg + db * db);
+  }
+  // Alpha for a pixel given distance to background colour and tolerance.
+  function bgAlpha(dist, tolerance) {
+    var feather = 28;
+    if (dist <= tolerance) return 0;
+    if (dist >= tolerance + feather) return 255;
+    return Math.round(255 * (dist - tolerance) / feather);
+  }
+
+  // Licence key: CPP-XXXX-XXXX-XXXX with a checksum block. Offline check only;
+  // keys are issued per buyer after payment and bound by the issuer record.
+  function licenceChecksum(body) {
+    var h = 2166136261;
+    for (var i = 0; i < body.length; i++) { h ^= body.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
+  }
+  function validLicence(key) {
+    var m = /^CPP-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/.exec(String(key || '').trim().toUpperCase());
+    if (!m) return false;
+    return licenceChecksum(m[1] + m[2]) === m[3];
+  }
+
+  function canProcess(count, presetKeys, premium) {
+    if (premium) return { ok: true };
+    if (count > FREE_LIMIT) return { ok: false, reason: 'free-limit', limit: FREE_LIMIT };
+    var locked = presetKeys.filter(function (k) { return FREE_PRESETS.indexOf(k) < 0; });
+    if (locked.length) return { ok: false, reason: 'premium-preset', locked: locked };
+    return { ok: true };
+  }
+
+  // --- Minimal ZIP writer (stored, no compression) so exports need no library.
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipStore(files) { // files: [{name, bytes:Uint8Array}]
+    var enc = new TextEncoder();
+    var chunks = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var name = enc.encode(f.name);
+      var crc = crc32(f.bytes);
+      var head = new DataView(new ArrayBuffer(30));
+      head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true);
+      head.setUint16(8, 0, true); // stored
+      head.setUint32(14, crc, true);
+      head.setUint32(18, f.bytes.length, true); head.setUint32(22, f.bytes.length, true);
+      head.setUint16(26, name.length, true);
+      chunks.push(new Uint8Array(head.buffer), name, f.bytes);
+      var cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+      cen.setUint32(16, crc, true);
+      cen.setUint32(20, f.bytes.length, true); cen.setUint32(24, f.bytes.length, true);
+      cen.setUint16(28, name.length, true); cen.setUint32(42, offset, true);
+      central.push(new Uint8Array(cen.buffer), name);
+      offset += 30 + name.length + f.bytes.length;
+    });
+    var centralSize = central.reduce(function (a, c) { return a + c.length; }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+    var all = chunks.concat(central, [new Uint8Array(end.buffer)]);
+    var total = all.reduce(function (a, c) { return a + c.length; }, 0);
+    var out = new Uint8Array(total), pos = 0;
+    all.forEach(function (c) { out.set(c, pos); pos += c.length; });
+    return out;
+  }
+
+  var api = { PRESETS: PRESETS, FREE_LIMIT: FREE_LIMIT, FREE_PRESETS: FREE_PRESETS,
+    skuName: skuName, parseSkuCsv: parseSkuCsv, qualityFlags: qualityFlags,
+    duplicateGroups: duplicateGroups, fitRect: fitRect, colourDist: colourDist,
+    bgAlpha: bgAlpha, validLicence: validLicence, licenceChecksum: licenceChecksum,
+    canProcess: canProcess, crc32: crc32, zipStore: zipStore };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.CatalogueCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);

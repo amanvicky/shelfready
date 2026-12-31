@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogue Photo Pack — marketplace-ready product photos, on your own machine</title>
+<meta name="description" content="Drop product photos, get clean Amazon, Shopify, Etsy, WooCommerce and Meesho packs. Batch background cleanup, sizing, SKU names and quality checks. Everything runs locally in your browser.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <strong>Catalogue Photo Pack</strong>
+    <span class="tag">runs on your machine · photos never upload</span>
+    <button id="premiumBtn" class="ghost">Premium</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>100 messy phone photos in.<br>Marketplace-ready packs out.</h1>
+  <p class="sub">Drop a folder of product photos. Get clean white-background images sized for
+  Amazon, Shopify, Etsy, WooCommerce and Meesho — renamed by SKU, checked for blur and
+  duplicates, packed in folders. No credits, no upload, no account.</p>
+
+  <section id="drop" tabindex="0" aria-label="Drop product photos">
+    <p><strong>Drop product photos here</strong> or click to choose</p>
+    <p class="small">JPG, PNG, WebP. Best results when the product sits on a plain background —
+    a wall, table or sheet is fine.</p>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+  </section>
+
+  <section id="controls" hidden>
+    <div class="row">
+      <fieldset>
+        <legend>Marketplace packs</legend>
+        <div id="presets"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Options</legend>
+        <label>Background cleanup strength
+          <input type="range" id="tolerance" min="10" max="120" value="48">
+        </label>
+        <label><input type="checkbox" id="shadow" checked> Soft shadow under product</label>
+        <label>Watermark text (optional)
+          <input type="text" id="watermark" placeholder="Your shop name">
+        </label>
+        <label>SKU list CSV (filename,sku) — optional
+          <input type="file" id="skuInput" accept=".csv,text/csv">
+        </label>
+      </fieldset>
+    </div>
+    <div class="row actions">
+      <button id="processBtn" class="primary">Make my packs</button>
+      <button id="clearBtn" class="ghost">Clear</button>
+      <span id="status" role="status"></span>
+    </div>
+  </section>
+
+  <section id="report" hidden>
+    <h2>Quality check</h2>
+    <div id="reportBody"></div>
+  </section>
+
+  <section id="grid"></section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><strong>Drop</strong> the photos you already have.</li>
+      <li><strong>Clean</strong> — the plain background is removed and replaced with clean white (or transparent), product centred with marketplace padding.</li>
+      <li><strong>Check</strong> — blurry, dark, low-resolution and duplicate shots are flagged before you list them.</li>
+      <li><strong>Download</strong> one ZIP with a folder per marketplace, files named by SKU.</li>
+    </ol>
+    <p class="small">Honest limits: cleanup works on plain backgrounds. Busy scenes, hair/fur edges
+    and transparent glass need a human eye — the quality check flags shots to re-take instead of
+    pretending. Your photos are processed in this tab and never leave your computer.</p>
+  </section>
+</main>
+
+<footer class="wrap small">
+  Catalogue Photo Pack · by Elugam Labs · <a href="mailto:elugam.labs@gmail.com">elugam.labs@gmail.com</a>
+</footer>
+
+<div id="premiumModal" hidden role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
+  <div class="card">
+    <h2 id="premiumTitle">Premium — one payment, yours</h2>
+    <p>Free covers 10 photos and the Amazon pack. Premium unlocks:</p>
+    <ul>
+      <li>Unlimited batch — process the whole catalogue at once</li>
+      <li>All marketplace packs: Shopify, Etsy, WooCommerce, Meesho, transparent PNG</li>
+      <li>SKU renaming from your CSV</li>
+      <li>Watermark and full quality report</li>
+    </ul>
+    <p class="price">$49 one-time. No subscription, no credits.</p>
+    <p>Pay by UPI or email us and we will send your licence key:
+      <a href="mailto:elugam.labs@gmail.com?subject=Catalogue%20Photo%20Pack%20premium">elugam.labs@gmail.com</a></p>
+    <label>Licence key
+      <input type="text" id="licenceInput" placeholder="CPP-XXXX-XXXX-XXXX" autocomplete="off">
+    </label>
+    <div class="row actions">
+      <button id="activateBtn" class="primary">Activate</button>
+      <button id="closePremium" class="ghost">Not now</button>
+      <span id="licenceStatus" role="status"></span>
+    </div>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
