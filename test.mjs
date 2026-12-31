@@ -195,6 +195,54 @@ t('studio gains clamped', () => {
   const extreme = C.studioGains(255, 10, 10, 20);
   assert.ok(extreme.r <= 1.22 * 1.28 && extreme.g >= 0.82);
 });
+t('product grouping: hero per sku', () => {
+  const items = [
+    { name:'KURTI-TEAL-front.jpg', width:2000, height:2000, sharpness:100, meanLuma:140 },
+    { name:'KURTI-TEAL-back.jpg', width:2000, height:2000, sharpness:300, meanLuma:140 },
+    { name:'KURTI-TEAL-3.jpg', width:2000, height:2000, sharpness:50, meanLuma:140 },
+    { name:'SAREE-RED-main.jpg', width:2000, height:2000, sharpness:200, meanLuma:140 }];
+  const g = C.groupProducts(items);
+  assert.equal(g.length, 2);
+  assert.equal(g[0].key, 'KURTI-TEAL'); assert.deepEqual(g[0].indexes, [0,1,2]);
+  assert.equal(g[0].hero, 1); assert.equal(g[1].hero, 3);
+  assert.equal(C.productKey('IMG_4821.jpg'), 'IMG-4821');
+  assert.equal(C.productKey('x.jpg', 'SHOE-RED-9'), 'SHOE-RED-9');
+});
+t('catalogue csv variants + variant sheet', () => {
+  const m = C.parseCatalogueCsv('filename,sku,colour,size\nA.jpg,K-1,Teal,M\nB.jpg,K-1,Teal,L\n');
+  assert.equal(m['a.jpg'].colour, 'Teal'); assert.equal(m['b.jpg'].size, 'L');
+  const csv = C.variantSheetCsv([{product:'KURTI',sku:'K-1',colour:'Teal',size:'M',mainImage:'meesho/00-MAIN-K-1-meesho.jpg',images:4}]);
+  assert.ok(csv.startsWith('product,sku,colour,size,main_image,images'));
+  assert.ok(csv.includes('00-MAIN') && csv.includes('Teal,M'));
+});
+t('detail crops + size chart + feature lines', () => {
+  const crops = C.detailCropRects(1000, 1400);
+  assert.equal(crops.length, 2);
+  for (const c of crops) { assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 1000 && c.y + c.h <= 1400); }
+  assert.deepEqual(C.parseSizeChart('Size Chest Length\nS 36 25\nM,38,26\n'), [['Size','Chest','Length'],['S','36','25'],['M','38','26']]);
+  assert.equal(C.featureLines('a\n\nb\nc\nd\ne\nf\ng').length, 5);
+});
+t('name pattern + recipe whitelist + registry', () => {
+  assert.equal(C.applyNamePattern('{sku}-{colour}-{n}-{pack}', {sku:'K-1',colour:'Teal',n:2,pack:'meesho'}), 'K-1-Teal-2-meesho');
+  assert.equal(C.applyNamePattern('{sku}-{colour}-{pack}', {sku:'K-1',pack:'meesho'}), 'K-1-meesho');
+  const r = C.recipeClean({ tolerance:'60', presets:['meesho','bogus'], licence:'secret', photos:[1] });
+  assert.deepEqual(r, { tolerance:'60', presets:['meesho'] });
+  assert.deepEqual(C.alreadyProcessed(['a','b','c'], ['b','x']), [1]);
+  assert.deepEqual(C.alreadyProcessed([], ['b']), []);
+});
+t('ultimate premium gate + wiring, no public price', () => {
+  for (const o of [{detail:true},{sizeChart:true},{feature:true},{variants:true},{grouping:true},{recipe:true}])
+    assert.equal(C.canProcess(5, ['meesho'], false, o).ok, false, JSON.stringify(o));
+  assert.equal(C.canProcess(500, ['amazon'], true, {detail:true,grouping:true,sizeChart:true}).ok, true);
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  for (const id of ['groupProducts','detailCrops','sizeChartText','featureText','namePattern','recipeSaveBtn','recipeLoadBtn'])
+    assert.ok(html.includes(id) && app.includes(id), id);
+  assert.ok(app.includes('extras/size-chart.jpg') && app.includes('extras/feature-card.jpg'));
+  assert.ok(app.includes('variant-sheet.csv') && app.includes('shelfready-processed'));
+  assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
+  assert.ok(!app.includes('1999') && !app.includes('1,999'));
+});
 const okKey = await C.validLicence(TEST_KEY);
 assert.equal(okKey, true); n++; console.log('ok - signed licence verifies');
 const tampered = 'SR2.' + Buffer.from(JSON.stringify({p:'shelfready',plan:'premium',buyer:'Attacker',email:'a@b.in',iat:1})).toString('base64url') + '.' + TEST_KEY.split('.')[2];

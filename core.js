@@ -177,7 +177,8 @@
 
   function canProcess(count, presetKeys, premium, opts) {
     if (premium) return { ok: true };
-    if (opts && (opts.watermark || opts.sku || opts.studio || opts.backdrop || opts.logo))
+    if (opts && (opts.watermark || opts.sku || opts.studio || opts.backdrop || opts.logo ||
+        opts.detail || opts.sizeChart || opts.feature || opts.variants || opts.grouping || opts.recipe))
       return { ok: false, reason: 'premium-option' };
     if (count > FREE_LIMIT) return { ok: false, reason: 'free-limit', limit: FREE_LIMIT };
     var locked = presetKeys.filter(function (k) { return FREE_PRESETS.indexOf(k) < 0; });
@@ -276,6 +277,131 @@
       exposure: exposure };
   }
 
+  // --- Ultimate premium: the whole listing job, not just resized photos.
+  // Sellers shoot 4-6 angles per product. Group angles into products so
+  // every SKU gets its own hero/main image and upload order, variants get
+  // a sheet, and the extras buyers actually look at (detail zoom, size
+  // chart, feature card) are generated in the same ZIP.
+  var ANGLE_WORDS = ['front','back','side','detail','closeup','close-up','zoom','top','bottom','left','right','main','angle','view','shot','img','image','photo','pic'];
+  function productKey(name, sku) {
+    if (sku && String(sku).trim())
+      return String(sku).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'PRODUCT';
+    var base = String(name || 'photo').replace(/\.[^.]+$/, '');
+    var parts = base.toLowerCase().split(/[-_\s]+/).filter(Boolean);
+    while (parts.length > 1) {
+      var last = parts[parts.length - 1];
+      if (/^\d{1,3}$/.test(last) || ANGLE_WORDS.indexOf(last) >= 0) parts.pop();
+      else break;
+    }
+    return parts.join('-').toUpperCase() || 'PRODUCT';
+  }
+  // items: [{name, sku, ...photo stats}] -> [{key, indexes, hero}] in
+  // first-seen order; hero is the best angle of that product.
+  function groupProducts(items) {
+    var order = [], byKey = {};
+    (items || []).forEach(function (it, i) {
+      var key = productKey(it.name, it.sku);
+      if (!byKey[key]) { byKey[key] = { key: key, indexes: [], hero: i }; order.push(byKey[key]); }
+      byKey[key].indexes.push(i);
+    });
+    order.forEach(function (g) {
+      var best = g.indexes[0], bestScore = -1;
+      g.indexes.forEach(function (i) {
+        var p = items[i];
+        var s = readinessScore(qualityFlags(p)) * 1000 + (p.sharpness || 0) +
+          Math.round((p.occupancy || 0) * 100);
+        if (s > bestScore) { bestScore = s; best = i; }
+      });
+      g.hero = best;
+    });
+    return order;
+  }
+  // Extended catalogue CSV: filename,sku,colour,size (colour/size optional).
+  function parseCatalogueCsv(text) {
+    var map = {};
+    String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach(function (line) {
+      if (!line.trim()) return;
+      var parts = [], cur = '', q = false;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line[i];
+        if (q) { if (ch === '"') { if (line[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+        else if (ch === '"') q = true;
+        else if (ch === ',' || ch === ';') { parts.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      parts.push(cur);
+      parts = parts.map(function (s) { return s.trim(); });
+      if (parts.length >= 2 && parts[0] && parts[1] && !/^file(name)?$/i.test(parts[0]))
+        map[parts[0].toLowerCase()] = { sku: parts[1], colour: parts[2] || '', size: parts[3] || '' };
+    });
+    return map;
+  }
+  function variantSheetCsv(rows) {
+    function q(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    var lines = ['product,sku,colour,size,main_image,images'];
+    rows.forEach(function (r) { lines.push([r.product, r.sku || '', r.colour || '', r.size || '',
+      r.mainImage || '', r.images || 0].map(q).join(',')); });
+    return lines.join('\n') + '\n';
+  }
+  // Detail zoom crops from the cleaned product box: centre texture crop
+  // and a lower-third crop (stitching/sole/hem), as fractions of the box.
+  function detailCropRects(boxW, boxH) {
+    boxW = Math.max(1, boxW || 1); boxH = Math.max(1, boxH || 1);
+    function rect(cx, cy, frac, label) {
+      var side = Math.max(8, Math.round(Math.min(boxW, boxH) * frac));
+      return { label: label, w: side, h: side,
+        x: Math.max(0, Math.min(boxW - side, Math.round(boxW * cx - side / 2))),
+        y: Math.max(0, Math.min(boxH - side, Math.round(boxH * cy - side / 2))) };
+    }
+    return [rect(0.5, 0.45, 0.55, 'detail-centre'), rect(0.5, 0.78, 0.45, 'detail-lower')];
+  }
+  // Size chart text: one size per line, "M 38 26" or "M,38,26" etc.
+  function parseSizeChart(text) {
+    var rows = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var cells = line.split(/[,\t]+|\s{2,}|\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (cells.length >= 2) rows.push(cells.slice(0, 5));
+    });
+    return rows.slice(0, 12);
+  }
+  function featureLines(text) {
+    return String(text || '').split(/\r?\n/).map(function (s) { return s.trim(); })
+      .filter(Boolean).slice(0, 5).map(function (s) { return s.slice(0, 60); });
+  }
+  // Naming pattern: {sku} {colour} {size} {n} {pack}
+  function applyNamePattern(pattern, vars) {
+    var out = String(pattern || '{sku}-{pack}');
+    ['sku','colour','size','pack'].forEach(function (k) {
+      out = out.split('{' + k + '}').join(vars && vars[k] ? String(vars[k]) : '');
+    });
+    out = out.split('{n}').join(vars && vars.n != null ? String(vars.n) : '');
+    return out.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '') || 'photo';
+  }
+  // Shop recipe: whitelist only known settings, never licence or photos.
+  var RECIPE_KEYS = ['tolerance','padRange','qualityRange','shadow','brighten','studioFix',
+    'backdropSel','brandColour','watermark','prefixInput','detailCrops','groupProducts','presets'];
+  function recipeClean(obj) {
+    var out = {};
+    if (!obj || typeof obj !== 'object') return out;
+    RECIPE_KEYS.forEach(function (k) {
+      if (k === 'presets') {
+        if (Array.isArray(obj.presets))
+          out.presets = obj.presets.filter(function (p) { return !!PRESETS[p]; });
+      } else if (typeof obj[k] === 'string' || typeof obj[k] === 'boolean' ||
+                 typeof obj[k] === 'number') out[k] = obj[k];
+    });
+    return out;
+  }
+  // Processed-photo registry: which of these hashes were already done in
+  // an earlier catalogue, so the seller does not re-list the same photo.
+  function alreadyProcessed(hashes, seen) {
+    var set = {};
+    (seen || []).forEach(function (h) { set[h] = 1; });
+    var out = [];
+    (hashes || []).forEach(function (h, i) { if (h && set[h]) out.push(i); });
+    return out;
+  }
+
   // --- Minimal ZIP writer (stored, no compression) so exports need no library.
   var CRC_TABLE = null;
   function crc32(bytes) {
@@ -335,6 +461,11 @@
     valueEstimate: valueEstimate, heroPick: heroPick, marketplaceRisk: marketplaceRisk,
     rescueReport: rescueReport, listingSheetCsv: listingSheetCsv,
     uploadChecklist: uploadChecklist, studioGains: studioGains, STRICT_PACKS: STRICT_PACKS,
+    productKey: productKey, groupProducts: groupProducts, parseCatalogueCsv: parseCatalogueCsv,
+    variantSheetCsv: variantSheetCsv, detailCropRects: detailCropRects,
+    parseSizeChart: parseSizeChart, featureLines: featureLines,
+    applyNamePattern: applyNamePattern, recipeClean: recipeClean,
+    alreadyProcessed: alreadyProcessed,
     uniqueName: function (name, seen) { if (!seen[name]) { seen[name]=1; return name; }
       var dot=name.lastIndexOf('.'), stem=dot>0?name.slice(0,dot):name, ext=dot>0?name.slice(dot):'', i=++seen[name];
       var out=stem+'-'+i+ext; while(seen[out]) out=stem+'-'+(++i)+ext; seen[out]=1; return out; } };

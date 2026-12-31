@@ -71,8 +71,14 @@ sharpening), soft-studio or brand-colour backdrop and shop logo for
 Meesho/WhatsApp/Instagram, hero (main) image pick named `00-MAIN-…`,
 listing sheet CSV in upload order, upload checklist, listing rescue report
 (fix these before the seller panel rejects them), SKU renaming, watermark,
-SHA-256 manifest and provenance. The premium card shows your own batch in
-numbers — photos, finished images, and the manual hours it replaces.
+SHA-256 manifest and provenance. Launch extras finish the listing itself:
+angles grouped per product with a hero and upload order for every SKU,
+detail zoom crops, a size-chart image and feature card generated from your
+own text, colour/size variant sheet (SKU CSV: `filename,sku,colour,size`),
+file-name patterns, a saved shop recipe so the next catalogue is one click,
+and a warning when a photo was already processed in an earlier catalogue.
+The premium card shows your own batch in numbers — photos, finished
+images, and the manual hours it replaces.
 One payment, no subscription — details are inside the app, on the Premium card.
 
 ## Check the privacy claim yourself

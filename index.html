@@ -149,6 +149,27 @@ IMG_6101.jpg — low-resolution</pre>
         <button id="sortBtn" class="ghost" type="button">Sort worst first</button></p>
         <p class="small" id="batchSummary" role="status"></p>
       </fieldset>
+      <fieldset>
+        <legend>Launch extras <span class="flag">premium</span></legend>
+        <label><input type="checkbox" id="groupProducts"> Group angles into products — a hero/main image and upload order for every SKU, not just one for the batch</label>
+        <label><input type="checkbox" id="detailCrops"> Detail zoom crops (centre texture + lower detail) for each product's best photo</label>
+        <label>Size chart — one size per line, e.g. <em>M 38 26</em> (blank = none)
+          <textarea id="sizeChartText" rows="4" placeholder="Size Chest Length&#10;S 36 25&#10;M 38 26&#10;L 40 27"></textarea>
+        </label>
+        <label>Feature card — up to 5 lines buyers read (blank = none)
+          <textarea id="featureText" rows="3" placeholder="Pure cotton, pre-shrunk&#10;Side pockets&#10;Machine washable"></textarea>
+        </label>
+        <label>File name pattern — {sku} {colour} {size} {n} {pack}
+          <input type="text" id="namePattern" placeholder="{sku}-{colour}-{pack}">
+        </label>
+        <p class="small">SKU CSV can carry variants too: filename,sku,colour,size — premium builds the variant sheet.</p>
+        <label>Shop recipe name
+          <input type="text" id="recipeName" placeholder="My kurti catalogue">
+        </label>
+        <p><button id="recipeSaveBtn" class="ghost" type="button">Save this setup as my recipe</button>
+        <button id="recipeLoadBtn" class="ghost" type="button">Load my recipe</button></p>
+        <p class="small">Next catalogue: drop photos, load recipe, one click. Premium also remembers photos already processed, so the same photo is not listed twice.</p>
+      </fieldset>
     </div>
     <div class="row actions">
       <button id="processBtn" class="primary">Make my packs</button>
@@ -221,6 +242,10 @@ IMG_6101.jpg — low-resolution</pre>
       <tr><td>Hero (main) image pick + listing sheet + upload checklist</td><td>—</td><td><strong>In the ZIP</strong></td></tr>
       <tr><td>Listing rescue report — fix before seller panel rejects</td><td>Flags only</td><td><strong>Full fix list</strong></td></tr>
       <tr><td>SKU names, watermark, SHA-256 manifest, provenance</td><td>—</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Angles grouped per product — hero + upload order for every SKU</td><td>—</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Detail zoom crops, size-chart image, feature card</td><td>—</td><td><strong>Generated in the ZIP</strong></td></tr>
+      <tr><td>Colour/size variant sheet + name pattern</td><td>—</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Saved shop recipe + already-processed photo warning</td><td>—</td><td><strong>Every future catalogue, one click</strong></td></tr>
     </table>
     <p class="price">₹1,999 one-time. No subscription, no credits.</p>
     <p id="premiumAnchor" class="small"></p>
