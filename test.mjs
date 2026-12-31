@@ -86,4 +86,14 @@ t('unique zip names', () => {
   assert.equal(C.uniqueName('amazon/a.jpg', seen), 'amazon/a-3.jpg');
 });
 t('fit rect degenerate', () => { const r=C.fitRect(0,0,C.PRESETS.amazon); assert.ok(r.w>0&&r.h>0); });
+import { readFileSync, existsSync } from 'node:fs';
+t('proof files + page links', () => {
+  for (const f of ['bottle','kurti','shoe']) for (const s of ['before','after']) {
+    assert.ok(existsSync(new URL(`./proofs/${f}-${s}.svg`, import.meta.url)), `${f}-${s}`);
+  }
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('See the proof first'));
+  assert.equal((html.match(/proofs\//g) || []).length, 6);
+  assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
+});
 console.log(n + ' tests passed');
