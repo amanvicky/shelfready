@@ -8,7 +8,9 @@
     flipkart:{ label: 'Flipkart',     w: 1500, h: 1500, bg: 'white',       pad: 0.06 },
     myntra:  { label: 'Myntra',       w: 1500, h: 2000, bg: '#f2f2f2',     pad: 0.06, maxKB: 950 },
     ajio:    { label: 'AJIO',         w: 1600, h: 2000, bg: 'white',       pad: 0.06, maxKB: 950 },
-    transparent: { label: 'Transparent PNG', w: 2000, h: 2000, bg: 'transparent', pad: 0.06 }
+    transparent: { label: 'Transparent PNG', w: 2000, h: 2000, bg: 'transparent', pad: 0.06 },
+    whatsapp: { label: 'WhatsApp catalogue', w: 1080, h: 1080, bg: 'white', pad: 0.06 },
+    instagram: { label: 'Instagram post', w: 1080, h: 1350, bg: 'white', pad: 0.06 }
   };
   var FREE_LIMIT = 10;
   var FREE_PRESETS = ['meesho'];
@@ -50,6 +52,8 @@
     if (typeof p.meanLuma === 'number' && p.meanLuma < 35) flags.push('very-dark');
     if (typeof p.meanLuma === 'number' && p.meanLuma > 245) flags.push('blown-out');
     if (p.touchesEdge) flags.push('product-touches-edge');
+    if (typeof p.occupancy === 'number' && p.occupancy > 0 && p.occupancy < 0.18) flags.push('product-too-small');
+    if (typeof p.colourCast === 'number' && p.colourCast > 42) flags.push('colour-cast');
     return flags;
   }
 
@@ -93,11 +97,13 @@
     'blown-out': 'Too bright, detail is lost. Avoid direct flash/sun.',
     'product-touches-edge': 'Product is cut at the edge. Step back, keep margin all around.',
     'possible-duplicate': 'Looks like another photo in this batch. Keep one.',
-    'unreadable': 'Could not read this file. Export it as JPG and try again.'
+    'unreadable': 'Could not read this file. Export it as JPG and try again.',
+    'product-too-small': 'Product fills little of the frame. Move closer so buyers can see detail.',
+    'colour-cast': 'Strong yellow/blue tint from room light. Shoot in daylight for true colour.'
   };
   function readinessScore(flags) {
     var score = 100, weights = { 'unreadable': 100, 'low-resolution': 25, 'possibly-blurry': 25,
-      'very-dark': 20, 'blown-out': 20, 'product-touches-edge': 15, 'possible-duplicate': 10 };
+      'very-dark': 20, 'blown-out': 20, 'product-touches-edge': 15, 'possible-duplicate': 10, 'product-too-small': 12, 'colour-cast': 10 };
     (flags || []).forEach(function (f) { score -= weights[f] || 10; });
     return Math.max(0, score);
   }
@@ -107,23 +113,66 @@
   }
   function manifestCsv(rows) {
     function q(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-    var lines = ['output_file,source_file,sku,marketplace,width,height,readiness,flags'];
+    var lines = ['output_file,source_file,sku,marketplace,width,height,readiness,flags,sha256'];
     rows.forEach(function (r) { lines.push([r.output, r.source, r.sku || '', r.marketplace,
-      r.width, r.height, r.readiness, (r.flags || []).join(';')].map(q).join(',')); });
+      r.width, r.height, r.readiness, (r.flags || []).join(';'), r.sha256 || ''].map(q).join(',')); });
     return lines.join('\n') + '\n';
   }
 
-  // Licence key: SR-XXXX-XXXX-XXXX with a checksum block. Offline check only;
-  // keys are issued per buyer after payment and bound by the issuer record.
-  function licenceChecksum(body) {
-    var h = 2166136261;
-    for (var i = 0; i < body.length; i++) { h ^= body.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
+  function batchSummary(photos) {
+    var dupes = {}; duplicateGroups(photos || []).forEach(function(g){ g.forEach(function(i){ dupes[i]=1; }); });
+    var ready=0, fix=0, scores=[];
+    (photos||[]).forEach(function(p,i){ var f=qualityFlags(p); if(dupes[i]) f.push('possible-duplicate');
+      var sc=readinessScore(f); scores.push(sc); if(sc>=85) ready++; else fix++; });
+    return { total:(photos||[]).length, ready:ready, needsFix:fix,
+      duplicates:Object.keys(dupes).length,
+      average: scores.length ? Math.round(scores.reduce(function(a,b){return a+b;},0)/scores.length) : 0 };
   }
-  function validLicence(key) {
-    var m = /^SR-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/.exec(String(key || '').trim().toUpperCase());
-    if (!m) return false;
-    return licenceChecksum(m[1] + m[2]) === m[3];
+  // Indexes to remove: keep the sharpest/largest of each duplicate group.
+  function duplicateLosers(photos) {
+    var losers=[];
+    duplicateGroups(photos||[]).forEach(function(g){
+      var best=g[0];
+      g.forEach(function(i){ var a=photos[i], b=photos[best];
+        if ((a.sharpness||0)+(a.width||0)/100 > (b.sharpness||0)+(b.width||0)/100) best=i; });
+      g.forEach(function(i){ if(i!==best) losers.push(i); });
+    });
+    return losers.sort(function(a,b){return b-a;});
+  }
+  function skuTemplateCsv(names) {
+    return 'filename,sku\n' + (names||[]).map(function(n){ return '"' + String(n).replace(/"/g,'""') + '",'; }).join('\n') + '\n';
+  }
+
+  // Signed licence (tamper lock): SR2.<payload>.<signature>, ECDSA P-256.
+  // Only the public key ships in the app; editing the payload (buyer/plan)
+  // breaks the signature, and the old checksum format is rejected outright.
+  // Honest limit: no client-side gate stops patching the JS itself.
+  var LICENCE_PUBLIC_KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8/1rTKAvvgOxsFzBghNEdR+CA1grwaa36eAy3p9gkibC3YGtPSUjs+JorRzgNbA8xgLVe5+47ijMZPiUWSW2RQ==';
+  function b64urlToBytes(t) {
+    t = String(t).replace(/-/g,'+').replace(/_/g,'/');
+    while (t.length % 4) t += '=';
+    var bin = atob(t), out = new Uint8Array(bin.length);
+    for (var i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+    return out;
+  }
+  function parseLicence(key) {
+    var m = /^SR2\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(String(key||'').trim());
+    if (!m) return null;
+    try { return { body:m[1], sig:m[2],
+      payload: JSON.parse(new TextDecoder().decode(b64urlToBytes(m[1]))) }; }
+    catch(e) { return null; }
+  }
+  async function validLicence(key) {
+    var parsed = parseLicence(key);
+    if (!parsed || !parsed.payload || parsed.payload.p !== 'shelfready' ||
+        parsed.payload.plan !== 'premium' || !parsed.payload.buyer || !parsed.payload.email) return false;
+    try {
+      var pub = await crypto.subtle.importKey('spki', b64urlToBytes(
+        LICENCE_PUBLIC_KEY.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')),
+        { name:'ECDSA', namedCurve:'P-256' }, false, ['verify']);
+      return await crypto.subtle.verify({ name:'ECDSA', hash:'SHA-256' }, pub,
+        b64urlToBytes(parsed.sig), new TextEncoder().encode('SR2.' + parsed.body));
+    } catch(e) { return false; }
   }
 
   function canProcess(count, presetKeys, premium, opts) {
@@ -187,7 +236,8 @@
   var api = { PRESETS: PRESETS, FREE_LIMIT: FREE_LIMIT, FREE_PRESETS: FREE_PRESETS,
     skuName: skuName, parseSkuCsv: parseSkuCsv, qualityFlags: qualityFlags,
     duplicateGroups: duplicateGroups, fitRect: fitRect, colourDist: colourDist,
-    bgAlpha: bgAlpha, validLicence: validLicence, licenceChecksum: licenceChecksum,
+    bgAlpha: bgAlpha, validLicence: validLicence, parseLicence: parseLicence, batchSummary: batchSummary,
+    duplicateLosers: duplicateLosers, skuTemplateCsv: skuTemplateCsv,
     canProcess: canProcess, crc32: crc32, zipStore: zipStore, FLAG_HELP: FLAG_HELP,
     readinessScore: readinessScore, sequenceSku: sequenceSku, manifestCsv: manifestCsv,
     uniqueName: function (name, seen) { if (!seen[name]) { seen[name]=1; return name; }

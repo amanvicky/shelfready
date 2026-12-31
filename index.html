@@ -5,18 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShelfReady — marketplace-ready product photos, on your own machine</title>
 <meta property="og:title" content="ShelfReady">
-<meta property="og:description" content="Drop product photos, get Meesho, Amazon India, Flipkart, Myntra and AJIO packs. Local, no upload, no credits.">
+<meta property="og:description" content="Drop product photos, get Meesho, Amazon India, Flipkart, Myntra, AJIO, WhatsApp and Instagram packs. Local, no upload, no credits.">
 <meta property="og:image" content="https://amanvicky.github.io/shelfready/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://amanvicky.github.io/shelfready/social-preview.png">
 <meta name="theme-color" content="#16202c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="Drop product photos, get clean Meesho, Amazon India, Flipkart, Myntra and AJIO packs. Batch background cleanup, sizing, SKU names and quality checks. Everything runs locally in your browser.">
+<meta name="description" content="Drop product photos, get clean Meesho, Amazon India, Flipkart, Myntra, AJIO, WhatsApp and Instagram packs. Batch background cleanup, sizing, SKU names and quality checks. Everything runs locally in your browser.">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -31,10 +32,10 @@
 <main class="wrap">
   <h1>100 messy phone photos in.<br>Marketplace-ready packs out.</h1>
   <p class="sub">Drop a folder of product photos. Get clean white-background images sized for
-  Meesho, Amazon India, Flipkart, Myntra and AJIO — renamed by SKU, checked for blur and
+  Meesho, Amazon India, Flipkart, Myntra, AJIO, WhatsApp catalogue and Instagram — renamed by SKU, checked for blur and
   duplicates, packed in folders. No credits, no upload, no account.</p>
   <p class="hinglish">Photo daalo, pack download karo. Photo aapke phone/computer se bahar nahi jaati.</p>
-  <ul class="chips"><li>No upload</li><li>No account</li><li>No credits</li><li>Works on phone photos</li><li>UPI payment for premium</li></ul>
+  <ul class="chips"><li>No upload</li><li>No account</li><li>No credits</li><li>Works on phone photos</li><li>UPI payment for premium</li><li>GPS/EXIF stripped</li><li>Installable, works offline</li></ul>
 
   <section id="drop" tabindex="0" aria-label="Drop product photos">
     <p><strong>Drop product photos here</strong> or click to choose</p>
@@ -125,6 +126,16 @@ IMG_6101.jpg — low-resolution</pre>
           <input type="text" id="prefixInput" placeholder="KURTI">
         </label>
         <label><input type="checkbox" id="brighten"> Gentle brighten + contrast (for dull phone photos)</label>
+        <label>Product padding <span id="padVal">standard</span>
+          <input type="range" id="padRange" min="2" max="16" value="6">
+        </label>
+        <label>JPEG quality <span id="qualityVal">high</span>
+          <input type="range" id="qualityRange" min="55" max="95" value="92">
+        </label>
+        <p><button id="templateBtn" class="ghost" type="button">Download SKU template for these photos</button>
+        <button id="dedupeBtn" class="ghost" type="button">Keep best of duplicates</button>
+        <button id="sortBtn" class="ghost" type="button">Sort worst first</button></p>
+        <p class="small" id="batchSummary" role="status"></p>
       </fieldset>
     </div>
     <div class="row actions">
@@ -146,6 +157,8 @@ IMG_6101.jpg — low-resolution</pre>
     <ol>
       <li>Open this page, then switch on aeroplane mode / turn Wi-Fi off. Drop a photo — it still works. That is because processing happens in this tab.</li>
       <li>There is no account, no analytics and no upload button to a server. Your catalogue photos stay on your machine.</li>
+      <li>Every output is re-encoded on your machine, so phone GPS location and EXIF data are stripped before you list. The premium manifest carries a SHA-256 fingerprint of each file, so you can prove exactly what was sent.</li>
+      <li>Premium keys are cryptographically signed per buyer and re-checked before every batch — an edited or copied-and-changed key fails. (Honest limit: someone patching the page code itself is outside any browser tool's control.)</li>
       <li>Try the free Meesho pack on your worst phone photo first. If the cleanup is not good enough for your product, do not pay — the honest limit is plain backgrounds.</li>
     </ol>
     <p class="small">Marketplace rules change and differ by category. ShelfReady sizes packs to the
@@ -186,7 +199,8 @@ IMG_6101.jpg — low-resolution</pre>
     <p>Free covers 10 photos and the Meesho pack. Premium unlocks:</p>
     <ul>
       <li>Unlimited batch — process the whole catalogue at once</li>
-      <li>All marketplace packs: Amazon India, Flipkart, Meesho, Myntra, AJIO, transparent PNG</li>
+      <li>All marketplace packs: Amazon India, Flipkart, Meesho, Myntra, AJIO, WhatsApp catalogue, Instagram, transparent PNG</li>
+      <li>SHA-256 fingerprinted manifest + provenance report in the ZIP</li>
       <li>Listing manifest CSV (file, SKU, marketplace, size, readiness) inside the ZIP</li>
       <li>SKU renaming from your CSV</li>
       <li>Watermark and full quality report</li>
@@ -195,7 +209,7 @@ IMG_6101.jpg — low-resolution</pre>
     <p>Pay by UPI (QR on request) or email us and we will send your licence key:
       <a href="mailto:elugam.labs@gmail.com?subject=ShelfReady%20premium">elugam.labs@gmail.com</a></p>
     <label>Licence key
-      <input type="text" id="licenceInput" placeholder="SR-XXXX-XXXX-XXXX" autocomplete="off">
+      <input type="text" id="licenceInput" placeholder="Paste your signed licence key" autocomplete="off">
     </label>
     <div class="row actions">
       <button id="activateBtn" class="primary">Activate</button>

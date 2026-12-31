@@ -6,7 +6,7 @@ const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
 t('presets cover marketplaces', () => {
   assert.deepEqual(Object.keys(C.PRESETS).sort(),
-    ['ajio', 'amazon', 'flipkart', 'meesho', 'myntra', 'transparent']);
+    ['ajio', 'amazon', 'flipkart', 'instagram', 'meesho', 'myntra', 'transparent', 'whatsapp']);
   assert.equal(C.PRESETS.amazon.label, 'Amazon India');
   assert.equal(C.PRESETS.amazon.w, 2000);
   assert.equal(C.PRESETS.flipkart.w, 1500);
@@ -44,13 +44,11 @@ t('background alpha feather', () => {
   const mid = C.bgAlpha(62, 48);
   assert.ok(mid > 0 && mid < 255);
 });
-t('licence checksum', () => {
-  const body = 'ABCD1234';
-  const key = 'SR-ABCD-1234-' + C.licenceChecksum(body);
-  assert.equal(C.validLicence(key), true);
-  assert.equal(C.validLicence('SR-ABCD-1234-XXXX'), false);
-  assert.equal(C.validLicence('nonsense'), false);
-  assert.equal(C.validLicence(key.toLowerCase()), true);
+const TEST_KEY = 'SR2.eyJwIjoic2hlbGZyZWFkeSIsInBsYW4iOiJwcmVtaXVtIiwiYnV5ZXIiOiJUZXN0IFNlbGxlciIsImVtYWlsIjoidGVzdEBleGFtcGxlLmluIiwiaWF0IjoxNzk4NzAwNTczfQ.JSwAohYr1QC0c2179dzkUURf4pnyr47hy-irtVMlwWzUodxcDAM1ADMbY7gNTWQETbjH9cwqWRouKPUEmOFBGw';
+t('signed licence parses, legacy rejected', () => {
+  assert.equal(C.parseLicence(TEST_KEY).payload.buyer, 'Test Seller');
+  assert.equal(C.parseLicence('SR-ABCD-1234-XXXX'), null);
+  assert.equal(C.parseLicence('nonsense'), null);
 });
 t('free gate', () => {
   assert.equal(C.canProcess(10, ['meesho'], false).ok, true);
@@ -114,7 +112,7 @@ t('sequence sku + manifest', () => {
   assert.equal(C.sequenceSku('kurti', 0), 'KURTI-001');
   assert.equal(C.sequenceSku('Saree Silk', 11), 'SAREE-SILK-012');
   const csv = C.manifestCsv([{output:'meesho/KURTI-001-meesho.jpg',source:'IMG,1.jpg',sku:'KURTI-001',marketplace:'Meesho',width:1080,height:1080,readiness:90,flags:['possibly-blurry']}]);
-  assert.ok(csv.startsWith('output_file,source_file,sku,marketplace'));
+  assert.ok(csv.startsWith('output_file,source_file,sku,marketplace,width,height,readiness,flags,sha256'));
   assert.ok(csv.includes('"IMG,1.jpg"') && csv.includes('KURTI-001'));
 });
 t('trust copy + real sample, no cartoon', () => {
@@ -134,4 +132,31 @@ t('logo favicon social wired', () => {
   assert.ok(html.includes('og:image') && html.includes('social-preview.png'));
   assert.ok(!html.includes("font-size='58'"), 'old S favicon gone');
 });
+
+t('batch summary + dedupe keep best + sku template', () => {
+  const photos=[{width:2000,height:2000,sharpness:200,meanLuma:140,hash:'a'},
+    {width:2000,height:2000,sharpness:20,meanLuma:140,hash:'a'},
+    {width:600,height:600,sharpness:200,meanLuma:140,hash:'b'}];
+  const sum=C.batchSummary(photos);
+  assert.equal(sum.total,3); assert.equal(sum.duplicates,2); assert.ok(sum.average<100);
+  assert.deepEqual(C.duplicateLosers(photos),[1]);
+  assert.ok(C.skuTemplateCsv(['IMG,1.jpg']).includes('"IMG,1.jpg",'));
+  assert.ok(C.qualityFlags({width:2000,height:2000,sharpness:200,meanLuma:140,occupancy:0.1}).includes('product-too-small'));
+  assert.ok(C.qualityFlags({width:2000,height:2000,sharpness:200,meanLuma:140,colourCast:60}).includes('colour-cast'));
+});
+t('pwa + tamper lock wiring', () => {
+  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8');
+  const core=readFileSync(new URL('./core.js',import.meta.url),'utf8');
+  for(const f of ['manifest.webmanifest','sw.js']) assert.ok(existsSync(new URL('./'+f,import.meta.url)),f);
+  assert.ok(html.includes('manifest.webmanifest') && html.includes('GPS/EXIF stripped'));
+  assert.ok(app.includes('await refreshPremium()') && app.includes('provenance.txt'));
+  assert.ok(core.includes('ECDSA') && !core.includes('licenceChecksum'));
+  assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]));
+});
+const okKey = await C.validLicence(TEST_KEY);
+assert.equal(okKey, true); n++; console.log('ok - signed licence verifies');
+const tampered = 'SR2.' + Buffer.from(JSON.stringify({p:'shelfready',plan:'premium',buyer:'Attacker',email:'a@b.in',iat:1})).toString('base64url') + '.' + TEST_KEY.split('.')[2];
+assert.equal(await C.validLicence(tampered), false); n++; console.log('ok - tampered licence rejected');
+assert.equal(await C.validLicence('SR-ABCD-1234-XXXX'), false); n++; console.log('ok - legacy key rejected');
 console.log(n + ' tests passed');

@@ -6,7 +6,7 @@ Drop a folder of product photos, get marketplace-ready packs back.
 
 Built for Indian sellers who shoot on a phone and then spend an evening
 resizing, renaming and cleaning backgrounds for Meesho, Amazon India,
-Flipkart, Myntra and AJIO separately.
+Flipkart, Myntra, AJIO, WhatsApp catalogue and Instagram separately.
 
 ## What it does
 
@@ -22,8 +22,15 @@ Flipkart, Myntra and AJIO separately.
 - Quality check before you list: blurry, dark, low-resolution and duplicate
   shots flagged by name, with a readiness score out of 100 and plain
   instructions for fixing each flag
-- Gentle brighten/contrast for dull phone photos, remove-one-photo,
-  progress bar, and an after-preview in the grid
+- Gentle brighten/contrast, rotate-90° per photo, padding and JPEG-quality
+  sliders, sort worst-first, keep-best-of-duplicates, SKU template download,
+  batch readiness summary, settings remembered on the device
+- Installable PWA: works offline after the first load (aeroplane-mode proof)
+- Outputs are re-encoded locally, so phone GPS/EXIF is stripped; the premium
+  ZIP carries a SHA-256 fingerprinted manifest and a provenance report
+- Premium keys are ECDSA-signed per buyer and re-verified before every batch;
+  edited keys fail (honest limit: patching the page code itself is outside
+  any browser tool's control)
 - One ZIP download, a folder per marketplace
 
 ## Proof: before → after
