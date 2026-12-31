@@ -62,11 +62,18 @@ thousand times, it costs the same.
 
 ## Free and premium
 
-Free: 10 photos, Meesho pack, background cleanup, quality flags.
+Free: 10 photos, Meesho pack, background cleanup, quality flags. If your
+batch is bigger, you can still download the first 10 free and decide after.
 
-Premium: unlimited batch, all marketplace packs, SKU renaming, watermark,
-the full quality report and a listing-manifest CSV inside the ZIP. One payment, no subscription — details are inside the
-app, on the Premium card.
+Premium is the whole job in one ZIP: unlimited batch, all marketplace packs,
+studio fix (per-photo exposure, white-balance for yellow room light,
+sharpening), soft-studio or brand-colour backdrop and shop logo for
+Meesho/WhatsApp/Instagram, hero (main) image pick named `00-MAIN-…`,
+listing sheet CSV in upload order, upload checklist, listing rescue report
+(fix these before the seller panel rejects them), SKU renaming, watermark,
+SHA-256 manifest and provenance. The premium card shows your own batch in
+numbers — photos, finished images, and the manual hours it replaces.
+One payment, no subscription — details are inside the app, on the Premium card.
 
 ## Check the privacy claim yourself
 

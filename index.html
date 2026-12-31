@@ -126,6 +126,18 @@ IMG_6101.jpg — low-resolution</pre>
           <input type="text" id="prefixInput" placeholder="KURTI">
         </label>
         <label><input type="checkbox" id="brighten"> Gentle brighten + contrast (for dull phone photos)</label>
+        <label><input type="checkbox" id="studioFix"> <strong>Studio fix</strong> <span class="flag">premium</span> — auto exposure, white-balance for yellow room light, and sharpening, per photo</label>
+        <label>Backdrop for Meesho / WhatsApp / Instagram <span class="flag">premium</span>
+          <select id="backdropSel">
+            <option value="">Plain white (free)</option>
+            <option value="studio">Soft studio gradient</option>
+            <option value="brand">My brand colour</option>
+          </select>
+        </label>
+        <label>Brand colour <input type="color" id="brandColour" value="#f3e2cf"></label>
+        <label>Shop logo on pack <span class="flag">premium</span> (skipped on strict main images)
+          <input type="file" id="logoInput" accept="image/*">
+        </label>
         <label>Product padding <span id="padVal">standard</span>
           <input type="range" id="padRange" min="2" max="16" value="6">
         </label>
@@ -150,6 +162,8 @@ IMG_6101.jpg — low-resolution</pre>
     <div id="reportBody"></div>
   </section>
 
+  <section id="nextStep" hidden aria-live="polite"></section>
+
   <section id="grid"></section>
 
   <section class="how trust">
@@ -170,7 +184,8 @@ IMG_6101.jpg — low-resolution</pre>
     <p><strong>Will it work on saree/kurti photos on a bedsheet?</strong> Yes, that is the main case —
     plain sheet, wall or table. Busy shop backgrounds and transparent glass are flagged, not faked.</p>
     <p><strong>What if I sell on Meesho only?</strong> The free pack may be enough for small batches.
-    Premium is for the whole catalogue at once, all marketplaces, SKU names and the manifest.</p>
+    Premium is for the whole catalogue at once, all marketplaces, studio fix, hero pick, listing
+    sheet, rescue report, SKU names and the manifest — the evening of manual work, gone.</p>
     <p><strong>How do I pay?</strong> Premium details and UPI are on the Premium card inside the app.
     You get a licence key by email; it works offline on your machine.</p>
   </section>
@@ -195,19 +210,24 @@ IMG_6101.jpg — low-resolution</pre>
 
 <div id="premiumModal" hidden role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
   <div class="card">
-    <h2 id="premiumTitle">Premium — one payment, yours</h2>
-    <p>Free covers 10 photos and the Meesho pack. Premium unlocks:</p>
-    <ul>
-      <li>Unlimited batch — process the whole catalogue at once</li>
-      <li>All marketplace packs: Amazon India, Flipkart, Meesho, Myntra, AJIO, WhatsApp catalogue, Instagram, transparent PNG</li>
-      <li>SHA-256 fingerprinted manifest + provenance report in the ZIP</li>
-      <li>Listing manifest CSV (file, SKU, marketplace, size, readiness) inside the ZIP</li>
-      <li>SKU renaming from your CSV</li>
-      <li>Watermark and full quality report</li>
-    </ul>
+    <h2 id="premiumTitle">Finish this catalogue in one go</h2>
+    <p id="premiumPitch">Free covers 10 photos and the Meesho pack. Premium finishes the whole job — every photo, every marketplace, one ZIP.</p>
+    <table class="compare">
+      <tr><th></th><th>Free</th><th>Premium</th></tr>
+      <tr><td>Photos per batch</td><td>10</td><td><strong>Whole catalogue</strong></td></tr>
+      <tr><td>Marketplace packs</td><td>Meesho</td><td><strong>All 8</strong> — Amazon India, Flipkart, Myntra, AJIO, WhatsApp, Instagram, transparent</td></tr>
+      <tr><td>Studio fix (exposure, white-balance, sharpen)</td><td>—</td><td><strong>Yes, per photo</strong></td></tr>
+      <tr><td>Studio / brand backdrop + shop logo</td><td>—</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Hero (main) image pick + listing sheet + upload checklist</td><td>—</td><td><strong>In the ZIP</strong></td></tr>
+      <tr><td>Listing rescue report — fix before seller panel rejects</td><td>Flags only</td><td><strong>Full fix list</strong></td></tr>
+      <tr><td>SKU names, watermark, SHA-256 manifest, provenance</td><td>—</td><td><strong>Yes</strong></td></tr>
+    </table>
     <p class="price">₹1,999 one-time. No subscription, no credits.</p>
-    <p>Pay by UPI (QR on request) or email us and we will send your licence key:
+    <p id="premiumAnchor" class="small"></p>
+    <p>One payment, yours for every future catalogue — a catalogue agency charges this much for a
+    single batch. Pay by UPI (QR on request) or email us and we will send your signed licence key:
       <a href="mailto:elugam.labs@gmail.com?subject=ShelfReady%20premium">elugam.labs@gmail.com</a></p>
+    <p><button id="freeSubsetBtn" class="ghost" type="button" hidden>Or download my first 10 free (Meesho) now</button></p>
     <label>Licence key
       <input type="text" id="licenceInput" placeholder="Paste your signed licence key" autocomplete="off">
     </label>

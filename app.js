@@ -3,6 +3,7 @@ var C = window.ShelfReadyCore;
 var photos = []; // {file, name, bitmap, width, height, hash, sharpness, meanLuma, touchesEdge}
 var skuMap = {};
 var premium = false;
+var logoBitmap = null;
 async function refreshPremium() {
   premium = await C.validLicence(localStorage.getItem('shelfready-licence') || '');
   $('premiumBtn').textContent = premium ? 'Premium active' : 'Premium';
@@ -22,6 +23,35 @@ Object.keys(C.PRESETS).forEach(function (key) {
   $('presets').appendChild(label);
 });
 refreshPremium(); restoreSettings();
+
+// Moment-of-need pitch: the seller's own batch, in numbers, inside the
+// premium card only. Price is read from the card itself, never duplicated.
+function selectedPresets() {
+  return Array.from($('presets').querySelectorAll('input:checked')).map(function (i) { return i.value; });
+}
+function updatePremiumPitch() {
+  var keys = selectedPresets();
+  var est = C.valueEstimate(photos.length, keys.length ? keys : Object.keys(C.PRESETS));
+  var sum = C.batchSummary(photos);
+  var pitch = $('premiumPitch'), anchor = $('premiumAnchor');
+  if (!pitch) return;
+  if (photos.length) {
+    pitch.textContent = 'Your batch is already here: ' + est.photos + ' photo(s). Premium finishes ' +
+      est.outputs + ' image(s) across ' + est.packs + ' pack(s) in one ZIP — roughly ' +
+      (est.manualHours >= 1 ? est.manualHours + ' hours' : est.manualMinutes + ' minutes') +
+      ' of resizing, renaming and checking by hand (estimate).' +
+      (est.remainingAfterFree ? ' Free stops at ' + C.FREE_LIMIT + '; ' + est.remainingAfterFree + ' of your photos would be left behind.' : '') +
+      (sum.needsFix ? ' ' + sum.needsFix + ' photo(s) need fixing before listing — Premium gives the rescue list and picks your hero image.' : ' Premium also picks your hero image and builds the listing sheet.');
+    var price = Number((document.querySelector('#premiumModal .price').textContent || '').replace(/[^0-9]/g, ''));
+    if (price && est.outputs) anchor.textContent = 'For this batch alone that is about ₹' +
+      Math.max(1, Math.round(price / est.outputs)) + ' per finished image — then every future catalogue is ₹0 extra.';
+  } else {
+    pitch.textContent = 'Free covers 10 photos and the Meesho pack. Premium finishes the whole job — every photo, every marketplace, one ZIP.';
+    anchor.textContent = '';
+  }
+  $('freeSubsetBtn').hidden = !(photos.length > C.FREE_LIMIT);
+}
+function openPremium() { updatePremiumPitch(); $('premiumModal').hidden = false; }
 
 var drop = $('drop');
 drop.addEventListener('click', function (ev) { if (ev.target.id !== 'sampleBtn') $('fileInput').click(); });
@@ -49,9 +79,31 @@ $('skuInput').addEventListener('change', function (ev) {
 $('clearBtn').addEventListener('click', function () {
   photos.forEach(function(p){ if(p.bitmap.close)p.bitmap.close(); if(p.url)URL.revokeObjectURL(p.url); });
   photos = []; skuMap = {}; $('grid').innerHTML = ''; $('report').hidden = true; $('controls').hidden = true;
+  if ($('nextStep')) $('nextStep').hidden = true;
   $('fileInput').value=''; $('skuInput').value=''; $('watermark').value=''; if($('prefixInput'))$('prefixInput').value=''; setStatus('');
 });
-$('premiumBtn').addEventListener('click', function () { $('premiumModal').hidden = false; });
+$('premiumBtn').addEventListener('click', openPremium);
+$('presets').addEventListener('change', function (ev) {
+  // Desire first: keep the locked pack ticked, show what it unlocks for this batch.
+  if (!premium && ev.target.checked && C.FREE_PRESETS.indexOf(ev.target.value) < 0) openPremium();
+});
+['studioFix', 'backdropSel'].forEach(function (id) {
+  document.addEventListener('change', function (ev) {
+    if (ev.target.id !== id || premium) return;
+    if (id === 'studioFix' ? ev.target.checked : ev.target.value) openPremium();
+  });
+});
+document.addEventListener('change', async function (ev) {
+  if (ev.target.id !== 'logoInput') return;
+  var f = ev.target.files[0]; if (!f) { logoBitmap = null; return; }
+  try { logoBitmap = await createImageBitmap(f); setStatus('Shop logo ready — it goes on Meesho/WhatsApp/Instagram packs.'); }
+  catch (e) { logoBitmap = null; setStatus('Could not read that logo image.'); }
+  if (!premium && logoBitmap) openPremium();
+});
+$('freeSubsetBtn').addEventListener('click', function () {
+  $('premiumModal').hidden = true;
+  processAll({ freeSubset: true });
+});
 $('closePremium').addEventListener('click', function () { $('premiumModal').hidden = true; });
 $('activateBtn').addEventListener('click', async function () {
   if (await C.validLicence($('licenceInput').value)) {
@@ -81,7 +133,7 @@ $('sortBtn').addEventListener('click', function () {
   photos.sort(function(a,b){ return C.readinessScore(C.qualityFlags(a)) - C.readinessScore(C.qualityFlags(b)); });
   renderGrid(); setStatus('Sorted worst first — fix or remove the top tiles.');
 });
-$('processBtn').addEventListener('click', processAll);
+$('processBtn').addEventListener('click', function () { processAll(); });
 
 function setStatus(t) { $('status').textContent = t; }
 function restoreSettings() {
@@ -124,7 +176,8 @@ async function addFiles(fileList) {
       photos.push({ file: files[i], name: files[i].name, bitmap: bmp,
         width: bmp.width, height: bmp.height, hash: stats.hash,
         sharpness: stats.sharpness, meanLuma: stats.meanLuma, touchesEdge: stats.touchesEdge,
-        occupancy: stats.occupancy, colourCast: stats.colourCast });
+        occupancy: stats.occupancy, colourCast: stats.colourCast,
+        avgR: stats.avgR, avgG: stats.avgG, avgB: stats.avgB });
     } catch (e) { skipped.push(files[i].name); }
   }
   $('controls').hidden = false;
@@ -161,11 +214,12 @@ function measure(bmp) {
   var corner = (luma[0] + luma[w-1] + luma[(h-1)*w] + luma[h*w-1]) / 4, edgeDiff = 0, edgeN = 0;
   for (var ex = 0; ex < w; ex++) { [ex, (h-1)*w+ex].forEach(function(i){ edgeN++; if (Math.abs(luma[i]-corner) > 45) edgeDiff++; }); }
   for (var ey = 0; ey < h; ey++) { [ey*w, ey*w+w-1].forEach(function(i){ edgeN++; if (Math.abs(luma[i]-corner) > 45) edgeDiff++; }); }
-  var rSum=0,bSum=0,fg=0;
-  for (var q=0;q<w*h;q++){ rSum+=d[q*4]; bSum+=d[q*4+2]; if (Math.abs(luma[q]-corner)>38) fg++; }
+  var rSum=0,gSum=0,bSum=0,fg=0;
+  for (var q=0;q<w*h;q++){ rSum+=d[q*4]; gSum+=d[q*4+1]; bSum+=d[q*4+2]; if (Math.abs(luma[q]-corner)>38) fg++; }
   return { sharpness: n ? lap / n : 0, meanLuma: mean, hash: hash,
     touchesEdge: edgeN && edgeDiff / edgeN > 0.18,
-    occupancy: fg/(w*h), colourCast: Math.abs(rSum-bSum)/(w*h) };
+    occupancy: fg/(w*h), colourCast: Math.abs(rSum-bSum)/(w*h),
+    avgR: rSum/(w*h), avgG: gSum/(w*h), avgB: bSum/(w*h) };
 }
 
 function renderGrid() {
@@ -205,10 +259,22 @@ function renderGrid() {
       p.bitmap=bmp; p.width=bmp.width; p.height=bmp.height;
       var st=measure(bmp); p.hash=st.hash; p.sharpness=st.sharpness; p.meanLuma=st.meanLuma;
       p.touchesEdge=st.touchesEdge; p.occupancy=st.occupancy; p.colourCast=st.colourCast;
+      p.avgR=st.avgR; p.avgG=st.avgG; p.avgB=st.avgB;
       cv.toBlob(function(b){ if(p.url)URL.revokeObjectURL(p.url);
         p.file=new File([b],p.name,{type:'image/jpeg'}); p.url=URL.createObjectURL(p.file); renderGrid(); },'image/jpeg',0.95);
     });
     tile.appendChild(rm); tile.appendChild(img); tile.appendChild(cap); tile.appendChild(rot);
+    if (p.previewUrl) {
+      img.src = p.previewUrl;
+      var cmp = document.createElement('button'); cmp.className = 'ghost'; cmp.textContent = 'See before';
+      cmp.addEventListener('click', function () {
+        var showingAfter = img.src === p.previewUrl;
+        if (!p.origUrl) p.origUrl = URL.createObjectURL(p.file);
+        img.src = showingAfter ? p.origUrl : p.previewUrl;
+        cmp.textContent = showingAfter ? 'See after' : 'See before';
+      });
+      tile.appendChild(cmp);
+    }
     $('grid').appendChild(tile);
   });
 }
@@ -269,31 +335,86 @@ function cleanedCanvas(photo, tolerance) {
   return { canvas: cv, box: { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 } };
 }
 
-async function processAll() {
+// Premium studio fix: per-photo exposure + white-balance gains, then a
+// gentle unsharp pass. Clamped in core so colour is corrected, not invented.
+function applyStudioFix(cleaned, photo) {
+  var cv = cleaned.canvas, ctx = cv.getContext('2d');
+  var img = ctx.getImageData(0, 0, cv.width, cv.height), d = img.data;
+  var g = C.studioGains(photo.avgR || 128, photo.avgG || 128, photo.avgB || 128, photo.meanLuma);
+  for (var i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    d[i] = Math.min(255, d[i] * g.r);
+    d[i + 1] = Math.min(255, d[i + 1] * g.g);
+    d[i + 2] = Math.min(255, d[i + 2] * g.b);
+  }
+  ctx.putImageData(img, 0, 0);
+  // Unsharp mask via blurred copy difference, kept subtle.
+  try {
+    var blur = document.createElement('canvas'); blur.width = cv.width; blur.height = cv.height;
+    var bctx = blur.getContext('2d'); bctx.filter = 'blur(2px)'; bctx.drawImage(cv, 0, 0);
+    var bd = bctx.getImageData(0, 0, cv.width, cv.height).data;
+    var out = ctx.getImageData(0, 0, cv.width, cv.height), od = out.data;
+    for (var j = 0; j < od.length; j += 4) {
+      if (!od[j + 3]) continue;
+      for (var c = 0; c < 3; c++)
+        od[j + c] = Math.max(0, Math.min(255, od[j + c] + (od[j + c] - bd[j + c]) * 0.55));
+    }
+    ctx.putImageData(out, 0, 0);
+  } catch (e) { /* sharpening is best-effort; gains already applied */ }
+  return cleaned;
+}
+function drawBackdrop(ctx, preset, mode, brandColour) {
+  if (mode === 'brand') {
+    ctx.fillStyle = brandColour || '#f3e2cf'; ctx.fillRect(0, 0, preset.w, preset.h);
+    var grad = ctx.createLinearGradient(0, 0, 0, preset.h);
+    grad.addColorStop(0, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(0.72, 'rgba(255,255,255,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.10)');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, preset.w, preset.h);
+  } else { // soft studio
+    var g2 = ctx.createLinearGradient(0, 0, 0, preset.h);
+    g2.addColorStop(0, '#f7f3ec'); g2.addColorStop(0.7, '#efe7da'); g2.addColorStop(1, '#e2d5c2');
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, preset.w, preset.h);
+  }
+}
+
+async function processAll(opts) {
+  opts = opts || {};
   await refreshPremium(); // tamper lock: re-verify signed key before every batch
-  var presetKeys = Array.from($('presets').querySelectorAll('input:checked')).map(function (i) { return i.value; });
+  var freeSubset = !!opts.freeSubset && !premium;
+  var batch = freeSubset ? photos.slice(0, C.FREE_LIMIT) : photos;
+  var presetKeys = freeSubset ? ['meesho'] : selectedPresets();
   if (!presetKeys.length) { setStatus('Pick at least one marketplace pack.'); return; }
-  var watermark = $('watermark').value.trim();
-  var prefix = $('prefixInput') ? $('prefixInput').value.trim() : '';
-  var gate = C.canProcess(photos.length, presetKeys, premium,
-    { watermark: !!watermark, sku: Object.keys(skuMap).length > 0 || !!prefix });
-  if (!gate.ok) { $('premiumModal').hidden = false; setStatus('That is a premium batch — see the premium card.'); return; }
+  var watermark = freeSubset ? '' : $('watermark').value.trim();
+  var prefix = freeSubset ? '' : ($('prefixInput') ? $('prefixInput').value.trim() : '');
+  var studio = !freeSubset && $('studioFix') && $('studioFix').checked;
+  var backdrop = freeSubset ? '' : ($('backdropSel') ? $('backdropSel').value : '');
+  var gate = C.canProcess(batch.length, presetKeys, premium,
+    { watermark: !!watermark, sku: !freeSubset && (Object.keys(skuMap).length > 0 || !!prefix),
+      studio: studio, backdrop: !!backdrop, logo: !freeSubset && !!logoBitmap });
+  if (!gate.ok) { openPremium(); setStatus('That is a premium batch — your numbers are on the premium card.'); return; }
   var tolerance = Number($('tolerance').value);
-  var outFiles = [], reportLines = [], seenNames = {}, manifestRows = [];
+  var heroIdx = premium ? C.heroPick(batch) : -1;
+  var outFiles = [], reportLines = [], seenNames = {}, manifestRows = [], listingRows = [];
   $('processBtn').disabled = true;
   try {
-  for (var i = 0; i < photos.length; i++) {
-    setStatus('Working on ' + (i + 1) + ' of ' + photos.length + '…');
-    $('progressWrap').hidden=false; $('progressBar').style.width=Math.round(i/photos.length*100)+'%';
+  for (var i = 0; i < batch.length; i++) {
+    setStatus('Working on ' + (i + 1) + ' of ' + batch.length + '…');
+    $('progressWrap').hidden=false; $('progressBar').style.width=Math.round(i/batch.length*100)+'%';
     await new Promise(function (r) { setTimeout(r, 0); });
-    var p = photos[i];
+    var p = batch[i];
     var cleaned = cleanedCanvas(p, tolerance);
-    var sku = skuMap[p.name.toLowerCase()] || (prefix ? C.sequenceSku(prefix, i) : '');
+    if (studio) cleaned = applyStudioFix(cleaned, p);
+    var sku = freeSubset ? '' : (skuMap[p.name.toLowerCase()] || (prefix ? C.sequenceSku(prefix, i) : ''));
     for (var k = 0; k < presetKeys.length; k++) {
       var key = presetKeys[k], preset = C.PRESETS[key];
       var cv = document.createElement('canvas'); cv.width = preset.w; cv.height = preset.h;
       var ctx = cv.getContext('2d');
-      if (preset.bg !== 'transparent') { ctx.fillStyle = preset.bg === 'white' ? '#ffffff' : preset.bg; ctx.fillRect(0, 0, preset.w, preset.h); }
+      var strictPack = C.STRICT_PACKS.indexOf(key) >= 0;
+      if (preset.bg !== 'transparent') {
+        if (backdrop && !strictPack) drawBackdrop(ctx, preset, backdrop, $('brandColour') ? $('brandColour').value : '');
+        else { ctx.fillStyle = preset.bg === 'white' ? '#ffffff' : preset.bg; ctx.fillRect(0, 0, preset.w, preset.h); }
+      }
       var rect = C.fitRect(cleaned.box.w, cleaned.box.h,
         Object.assign({}, preset, { pad: Number($('padRange').value)/100 }));
       if ($('shadow').checked && preset.bg !== 'transparent' && key !== 'amazon' && key !== 'flipkart') {
@@ -313,6 +434,12 @@ async function processAll() {
         ctx.textAlign = 'right';
         ctx.fillText(watermark, preset.w - preset.w * 0.03, preset.h - preset.h * 0.03);
       }
+      if (!freeSubset && logoBitmap && !strictPack && preset.bg !== 'transparent') {
+        var lw = preset.w * 0.18, lh = lw * logoBitmap.height / logoBitmap.width;
+        ctx.save(); ctx.globalAlpha = 0.92;
+        ctx.drawImage(logoBitmap, preset.w - lw - preset.w * 0.03, preset.h - lh - preset.h * 0.03, lw, lh);
+        ctx.restore();
+      }
       var blob = null, quality = Number($('qualityRange').value)/100;
       for (var attempt = 0; attempt < 6; attempt++) {
         blob = await new Promise(function (res) {
@@ -323,12 +450,16 @@ async function processAll() {
       }
       if (!blob) throw new Error('Could not encode ' + p.name);
       var bytes = new Uint8Array(await blob.arrayBuffer());
-      var outName = C.uniqueName(key + '/' + C.skuName(p.name, sku, key), seenNames);
+      var isHero = premium && i === heroIdx;
+      var outName = C.uniqueName(key + '/' + (isHero ? '00-MAIN-' : '') + C.skuName(p.name, sku, key), seenNames);
       outFiles.push({ name: outName, bytes: bytes });
       var pflags = C.qualityFlags(p);
       manifestRows.push({ output: outName, source: p.name, sku: sku, marketplace: preset.label,
         width: preset.w, height: preset.h, readiness: C.readinessScore(pflags), flags: pflags,
         sha256: await sha256Hex(bytes) });
+      listingRows.push({ marketplace: preset.label, sku: sku, output: outName,
+        order: isHero ? 1 : i + 2, role: isHero ? 'main' : 'additional',
+        readiness: C.readinessScore(pflags) });
       if (k === 0) { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl);
         p.previewUrl = URL.createObjectURL(blob); }
     }
@@ -340,11 +471,17 @@ async function processAll() {
       bytes: new TextEncoder().encode(C.manifestCsv(manifestRows)) });
     outFiles.push({ name: 'quality-report.txt',
       bytes: new TextEncoder().encode('ShelfReady quality check\n\n' + reportLines.join('\n') + '\n') });
+    outFiles.push({ name: 'listing-sheet.csv',
+      bytes: new TextEncoder().encode(C.listingSheetCsv(listingRows)) });
+    outFiles.push({ name: 'listing-rescue.txt',
+      bytes: new TextEncoder().encode(C.rescueReport(batch)) });
+    outFiles.push({ name: 'upload-checklist.txt',
+      bytes: new TextEncoder().encode(C.uploadChecklist(presetKeys, batch.length)) });
     var lic = C.parseLicence(localStorage.getItem('shelfready-licence') || '');
     outFiles.push({ name: 'provenance.txt', bytes: new TextEncoder().encode(
       'ShelfReady provenance\nGenerated: ' + new Date().toISOString() +
       '\nLicensed to: ' + (lic ? lic.payload.buyer + ' <' + lic.payload.email + '>' : 'premium') +
-      '\nPhotos: ' + photos.length + ' · Packs: ' + presetKeys.join(', ') +
+      '\nPhotos: ' + batch.length + ' · Packs: ' + presetKeys.join(', ') +
       '\nProcessed locally in the browser. Outputs re-encoded; EXIF/GPS stripped.' +
       '\nFile fingerprints (SHA-256) are in listing-manifest.csv.\n') });
   }
@@ -360,6 +497,25 @@ async function processAll() {
   $('progressBar').style.width='100%';
   setStatus('Done — ' + outFiles.length + ' file(s) in shelfready.zip. Check one pack before uploading the full catalogue.');
   photos.forEach(function(p){ if(p.previewUrl){ p.url=p.previewUrl; } }); renderGrid();
+  var ns = $('nextStep');
+  if (ns) {
+    if (!premium) {
+      var left = photos.length - batch.length;
+      var otherPacks = Object.keys(C.PRESETS).filter(function (k) { return presetKeys.indexOf(k) < 0; })
+        .map(function (k) { return C.PRESETS[k].label; });
+      ns.innerHTML = '<h2>Meesho pack done. The catalogue is not finished.</h2><p>' +
+        (left > 0 ? left + ' photo(s) are still unprocessed. ' : '') +
+        'The same photos still need ' + otherPacks.join(', ') +
+        ' — plus studio fix, hero pick, listing sheet and rescue report. Premium does all of it in one ZIP, for this and every future catalogue.</p>' +
+        '<p><button id="nextStepBtn" class="primary" type="button">Finish the whole catalogue</button></p>';
+      ns.hidden = false;
+      $('nextStepBtn').addEventListener('click', openPremium);
+    } else {
+      ns.innerHTML = '<h2>Launch pack ready.</h2><p>Upload 00-MAIN first in each marketplace folder, ' +
+        'follow listing-sheet.csv order, and clear anything in listing-rescue.txt before bulk upload.</p>';
+      ns.hidden = false;
+    }
+  }
   } catch (err) { setStatus('Stopped: ' + err.message + ' Nothing was downloaded; try a smaller batch.'); }
   $('processBtn').disabled = false;
 }

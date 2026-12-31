@@ -177,11 +177,103 @@
 
   function canProcess(count, presetKeys, premium, opts) {
     if (premium) return { ok: true };
-    if (opts && (opts.watermark || opts.sku)) return { ok: false, reason: 'premium-option' };
+    if (opts && (opts.watermark || opts.sku || opts.studio || opts.backdrop || opts.logo))
+      return { ok: false, reason: 'premium-option' };
     if (count > FREE_LIMIT) return { ok: false, reason: 'free-limit', limit: FREE_LIMIT };
     var locked = presetKeys.filter(function (k) { return FREE_PRESETS.indexOf(k) < 0; });
     if (locked.length) return { ok: false, reason: 'premium-preset', locked: locked };
     return { ok: true };
+  }
+
+  // --- Premium value engine: turn the seller's own batch into the pitch.
+  // Manual estimate is deliberately conservative and labelled an estimate
+  // in the UI: ~2 minutes per finished image to resize, rename, check
+  // background/size rules and file it in the right folder by hand.
+  var MANUAL_MIN_PER_IMAGE = 2;
+  function valueEstimate(count, presetKeys) {
+    var packs = (presetKeys && presetKeys.length) ? presetKeys.length : Object.keys(PRESETS).length;
+    var outputs = Math.max(0, count || 0) * packs;
+    var minutes = outputs * MANUAL_MIN_PER_IMAGE;
+    return { photos: count || 0, packs: packs, outputs: outputs,
+      manualMinutes: minutes,
+      manualHours: Math.round(minutes / 6) / 10,
+      remainingAfterFree: Math.max(0, (count || 0) - FREE_LIMIT) };
+  }
+  // Best main/hero image: readiness first, then sharpness, then frame fill.
+  function heroPick(photos) {
+    var best = -1, bestScore = -1;
+    (photos || []).forEach(function (p, i) {
+      var s = readinessScore(qualityFlags(p)) * 1000 + (p.sharpness || 0) +
+        Math.round((p.occupancy || 0) * 100);
+      if (s > bestScore) { bestScore = s; best = i; }
+    });
+    return best;
+  }
+  // Per-marketplace listing risk, in plain words. Never a guarantee:
+  // it names what a seller panel commonly rejects so it can be fixed first.
+  var STRICT_PACKS = ['amazon', 'flipkart', 'myntra', 'ajio'];
+  function marketplaceRisk(photo, presetKey) {
+    var flags = qualityFlags(photo || {});
+    var reasons = flags.map(function (f) { return FLAG_HELP[f] || f; });
+    var preset = PRESETS[presetKey];
+    if (preset && photo && Math.min(photo.width || 0, photo.height || 0) < preset.w / 2)
+      reasons.push('Source photo is much smaller than the ' + preset.label +
+        ' canvas — it may look soft when buyers zoom. Shoot closer.');
+    return { level: reasons.length ? 'fix-first' : 'ready', reasons: reasons,
+      strict: STRICT_PACKS.indexOf(presetKey) >= 0 };
+  }
+  function rescueReport(photos) {
+    var lines = ['ShelfReady listing rescue — fix these before you upload', ''];
+    var hero = heroPick(photos);
+    if (hero >= 0 && photos[hero])
+      lines.push('Main/hero image pick: ' + photos[hero].name +
+        ' (highest readiness in this batch — put it first in every listing)', '');
+    var fix = 0;
+    (photos || []).forEach(function (p) {
+      var flags = qualityFlags(p);
+      if (!flags.length) return;
+      fix++;
+      lines.push(p.name + ' — readiness ' + readinessScore(flags) + '/100');
+      flags.forEach(function (f) { lines.push('  - ' + f + ': ' + (FLAG_HELP[f] || '')); });
+    });
+    if (!fix) lines.push('Nothing flagged. Still open one output at full size before a big upload.');
+    lines.push('', 'This is a pre-upload check, not a marketplace acceptance guarantee. Confirm live category rules in your seller panel.');
+    return lines.join('\n') + '\n';
+  }
+  function listingSheetCsv(rows) {
+    function q(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    var lines = ['marketplace,sku,image_file,image_order,role,readiness,action'];
+    rows.forEach(function (r) { lines.push([r.marketplace, r.sku || '', r.output,
+      r.order || '', r.role || 'additional', r.readiness,
+      r.readiness >= 85 ? 'upload' : 'fix-first'].map(q).join(',')); });
+    return lines.join('\n') + '\n';
+  }
+  function uploadChecklist(presetKeys, count) {
+    var lines = ['ShelfReady upload checklist', '',
+      'Photos in batch: ' + count, ''];
+    (presetKeys || []).forEach(function (k) {
+      var p = PRESETS[k]; if (!p) return;
+      lines.push(p.label + ' (' + p.w + 'x' + p.h + ')');
+      if (k === 'amazon' || k === 'flipkart')
+        lines.push('  - Main image is plain white, no watermark, no shadow (applied automatically).');
+      if (k === 'myntra') lines.push('  - Light-grey 3:4 portrait, file kept under about 950 KB.');
+      if (k === 'ajio') lines.push('  - 4:5 portrait, file kept under about 950 KB.');
+      lines.push('  - Upload 00-MAIN first, then the rest in listing-sheet.csv order.');
+      lines.push('  - Open one image at full size and check edges/colour before bulk upload.');
+    });
+    lines.push('', 'Rules differ by category and change — confirm the live rule in your seller panel.');
+    return lines.join('\n') + '\n';
+  }
+  // Studio fix maths: gentle exposure + grey-world white balance gains,
+  // clamped so product colour is corrected, never reinvented.
+  function studioGains(avgR, avgG, avgB, meanLuma) {
+    var grey = (avgR + avgG + avgB) / 3 || 1;
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    var exposure = clamp(138 / Math.max(30, meanLuma || 138), 0.92, 1.28);
+    return { r: clamp(grey / Math.max(1, avgR), 0.82, 1.22) * exposure,
+      g: clamp(grey / Math.max(1, avgG), 0.82, 1.22) * exposure,
+      b: clamp(grey / Math.max(1, avgB), 0.82, 1.22) * exposure,
+      exposure: exposure };
   }
 
   // --- Minimal ZIP writer (stored, no compression) so exports need no library.
@@ -240,6 +332,9 @@
     duplicateLosers: duplicateLosers, skuTemplateCsv: skuTemplateCsv,
     canProcess: canProcess, crc32: crc32, zipStore: zipStore, FLAG_HELP: FLAG_HELP,
     readinessScore: readinessScore, sequenceSku: sequenceSku, manifestCsv: manifestCsv,
+    valueEstimate: valueEstimate, heroPick: heroPick, marketplaceRisk: marketplaceRisk,
+    rescueReport: rescueReport, listingSheetCsv: listingSheetCsv,
+    uploadChecklist: uploadChecklist, studioGains: studioGains, STRICT_PACKS: STRICT_PACKS,
     uniqueName: function (name, seen) { if (!seen[name]) { seen[name]=1; return name; }
       var dot=name.lastIndexOf('.'), stem=dot>0?name.slice(0,dot):name, ext=dot>0?name.slice(dot):'', i=++seen[name];
       var out=stem+'-'+i+ext; while(seen[out]) out=stem+'-'+(++i)+ext; seen[out]=1; return out; } };

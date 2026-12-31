@@ -154,6 +154,47 @@ t('pwa + tamper lock wiring', () => {
   assert.ok(core.includes('ECDSA') && !core.includes('licenceChecksum'));
   assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]));
 });
+t('premium value engine + gate moment', () => {
+  const est = C.valueEstimate(87, ['meesho','amazon','flipkart','myntra','ajio']);
+  assert.equal(est.outputs, 435);
+  assert.equal(est.remainingAfterFree, 77);
+  assert.ok(est.manualHours > 10);
+  assert.equal(C.canProcess(5, ['meesho'], false, { studio: true }).ok, false);
+  assert.equal(C.canProcess(5, ['meesho'], false, { backdrop: true }).ok, false);
+  assert.equal(C.canProcess(5, ['meesho'], false, { logo: true }).ok, false);
+  assert.equal(C.canProcess(500, ['amazon'], true, { studio: true, backdrop: true, logo: true }).ok, true);
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  assert.ok(html.includes('premiumPitch') && html.includes('freeSubsetBtn') && html.includes('compare'));
+  assert.ok(app.includes('updatePremiumPitch') && app.includes('freeSubset') && app.includes('nextStep'));
+  assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
+  assert.ok(!app.includes('1999') && !app.includes('1,999'), 'price not duplicated in app code');
+});
+t('hero pick + rescue + listing sheet + checklist', () => {
+  const photos = [
+    { name:'blur.jpg', width:2000, height:2000, sharpness:10, meanLuma:140, occupancy:0.5 },
+    { name:'hero.jpg', width:2400, height:2400, sharpness:300, meanLuma:140, occupancy:0.6 },
+    { name:'dark.jpg', width:2000, height:2000, sharpness:200, meanLuma:10, occupancy:0.5 }];
+  assert.equal(C.heroPick(photos), 1);
+  const rescue = C.rescueReport(photos);
+  assert.ok(rescue.includes('hero.jpg') && rescue.includes('blur.jpg') && rescue.includes('not a marketplace acceptance guarantee'));
+  const sheet = C.listingSheetCsv([{marketplace:'Amazon India',sku:'K-1',output:'amazon/00-MAIN-K-1-amazon.jpg',order:1,role:'main',readiness:100},
+    {marketplace:'Amazon India',sku:'K-2',output:'amazon/K-2-amazon.jpg',order:2,role:'additional',readiness:50}]);
+  assert.ok(sheet.includes('00-MAIN') && sheet.includes('fix-first') && sheet.includes('upload'));
+  const check = C.uploadChecklist(['amazon','myntra'], 42);
+  assert.ok(check.includes('plain white') && check.includes('950 KB') && check.includes('42'));
+  assert.equal(C.marketplaceRisk(photos[1], 'amazon').level, 'ready');
+  assert.equal(C.marketplaceRisk(photos[0], 'amazon').level, 'fix-first');
+});
+t('studio gains clamped', () => {
+  const g = C.studioGains(180, 140, 90, 90); // yellow room light, dull
+  assert.ok(g.b > g.r, 'blue boosted against yellow cast');
+  assert.ok(g.exposure > 1 && g.exposure <= 1.28);
+  const neutral = C.studioGains(138, 138, 138, 138);
+  assert.ok(Math.abs(neutral.r - 1) < 0.01);
+  const extreme = C.studioGains(255, 10, 10, 20);
+  assert.ok(extreme.r <= 1.22 * 1.28 && extreme.g >= 0.82);
+});
 const okKey = await C.validLicence(TEST_KEY);
 assert.equal(okKey, true); n++; console.log('ok - signed licence verifies');
 const tampered = 'SR2.' + Buffer.from(JSON.stringify({p:'shelfready',plan:'premium',buyer:'Attacker',email:'a@b.in',iat:1})).toString('base64url') + '.' + TEST_KEY.split('.')[2];

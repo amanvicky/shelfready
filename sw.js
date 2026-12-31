@@ -2,7 +2,7 @@
 // ShelfReady offline shell: cache the app, never candidate/seller photos.
 // Network-first for code so updates land; cache fallback keeps it working
 // in aeroplane mode after the first load.
-var CACHE = 'shelfready-v2';
+var CACHE = 'shelfready-v3';
 var SHELL = ['./', 'index.html', 'styles.css', 'core.js', 'app.js',
   'logo-mark.svg', 'favicon.svg', 'manifest.webmanifest',
   'proofs/backpack-before.jpg', 'proofs/backpack-after.jpg',
