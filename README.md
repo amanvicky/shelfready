@@ -40,13 +40,15 @@ Flipkart, Myntra, AJIO, WhatsApp catalogue and Instagram separately.
 ## Proof: before → after
 
 Real sample photos cleaned with the same plain-background method (drop your
-own photo in the app to check — free):
+own photo in the app to check — free). The preview images below are
+1080×1080; the downloaded pack exports at each marketplace's size
+(Meesho 1080×1080, Amazon India 2000×2000, Flipkart 1500×1500):
 
-| Phone photo | Marketplace pack |
+| Phone photo | Cleaned result (preview) |
 |---|---|
-| ![Navy backpack on table and wall](proofs/backpack-before.jpg) | ![Navy backpack on white, Meesho 1080×1080](proofs/backpack-after.jpg) |
-| ![Teal kurti on a sheet](proofs/kurti-before.jpg) | ![Teal kurti on white, Amazon India 2000×2000](proofs/kurti-after.jpg) |
-| ![Red shoe on shop floor](proofs/shoe-before.jpg) | ![Red shoe on white, Flipkart 1500×1500](proofs/shoe-after.jpg) |
+| ![Navy backpack on table and wall](proofs/backpack-before.jpg) | ![Navy backpack on white, Meesho pack exports 1080×1080](proofs/backpack-after.jpg) |
+| ![Teal kurti on a sheet](proofs/kurti-before.jpg) | ![Teal kurti on white, Amazon India pack exports 2000×2000, preview 1080×1080](proofs/kurti-after.jpg) |
+| ![Red shoe on shop floor](proofs/shoe-before.jpg) | ![Red shoe on white, Flipkart pack exports 1500×1500, preview 1080×1080](proofs/shoe-after.jpg) |
 
 One ZIP comes back, a folder per marketplace, files renamed by SKU:
 

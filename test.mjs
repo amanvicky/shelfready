@@ -91,6 +91,13 @@ t('proof files + page links', () => {
   }
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('See the proof first'));
+  // Proof previews are 1080x1080 files; captions must not claim they are the
+  // 2000/1500 export size — export size and preview size stated separately.
+  assert.ok(html.includes('Previews on this page are 1080×1080'));
+  assert.ok(html.includes('Amazon India pack · exports 2000×2000'));
+  assert.ok(html.includes('Flipkart pack · exports 1500×1500'));
+  assert.ok(!html.includes('Amazon India pack · 2000×2000</strong>'));
+  assert.ok(!html.includes('Flipkart pack · 1500×1500</strong>'));
   assert.equal((html.match(/proofs\//g) || []).length, 8); // 6 proof grid + 2 hero
   assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
 });
