@@ -1,8 +1,8 @@
 'use strict';
-var C = window.CatalogueCore;
+var C = window.ShelfReadyCore;
 var photos = []; // {file, name, bitmap, width, height, hash, sharpness, meanLuma, touchesEdge}
 var skuMap = {};
-var premium = localStorage.getItem('cpp-premium') === '1';
+var premium = C.validLicence(localStorage.getItem('shelfready-licence') || '');
 
 var $ = function (id) { return document.getElementById(id); };
 
@@ -18,7 +18,17 @@ Object.keys(C.PRESETS).forEach(function (key) {
 if (premium) $('premiumBtn').textContent = 'Premium active';
 
 var drop = $('drop');
-drop.addEventListener('click', function () { $('fileInput').click(); });
+drop.addEventListener('click', function (ev) { if (ev.target.id !== 'sampleBtn') $('fileInput').click(); });
+drop.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); $('fileInput').click(); } });
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') $('premiumModal').hidden = true; });
+$('sampleBtn').addEventListener('click', function (ev) {
+  ev.stopPropagation();
+  var cv = document.createElement('canvas'); cv.width = 1400; cv.height = 1400;
+  var x = cv.getContext('2d'); x.fillStyle = '#e8e2d6'; x.fillRect(0,0,1400,1400);
+  x.fillStyle = '#b3540a'; x.beginPath(); x.ellipse(700,760,340,430,0,0,7); x.fill();
+  x.fillStyle = '#1a1d21'; x.fillRect(560,240,280,120);
+  cv.toBlob(function (b) { addFiles([new File([b], 'sample-bottle.jpg', { type: 'image/jpeg' })]); }, 'image/jpeg', 0.92);
+});
 ['dragover', 'dragenter'].forEach(function (e) {
   drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('over'); });
 });
@@ -32,13 +42,15 @@ $('skuInput').addEventListener('change', function (ev) {
   f.text().then(function (t) { skuMap = C.parseSkuCsv(t); setStatus('SKU list loaded: ' + Object.keys(skuMap).length + ' entries.'); });
 });
 $('clearBtn').addEventListener('click', function () {
-  photos = []; $('grid').innerHTML = ''; $('report').hidden = true; $('controls').hidden = true; setStatus('');
+  photos.forEach(function(p){ if(p.bitmap.close)p.bitmap.close(); if(p.url)URL.revokeObjectURL(p.url); });
+  photos = []; skuMap = {}; $('grid').innerHTML = ''; $('report').hidden = true; $('controls').hidden = true;
+  $('fileInput').value=''; $('skuInput').value=''; $('watermark').value=''; setStatus('');
 });
 $('premiumBtn').addEventListener('click', function () { $('premiumModal').hidden = false; });
 $('closePremium').addEventListener('click', function () { $('premiumModal').hidden = true; });
 $('activateBtn').addEventListener('click', function () {
   if (C.validLicence($('licenceInput').value)) {
-    premium = true; localStorage.setItem('cpp-premium', '1');
+    premium = true; localStorage.setItem('shelfready-licence', $('licenceInput').value.trim().toUpperCase());
     $('premiumBtn').textContent = 'Premium active';
     $('licenceStatus').textContent = 'Activated. Thank you.';
     setTimeout(function () { $('premiumModal').hidden = true; }, 700);
@@ -53,18 +65,22 @@ function setStatus(t) { $('status').textContent = t; }
 async function addFiles(fileList) {
   var files = Array.from(fileList).filter(function (f) { return /^image\//.test(f.type); });
   if (!files.length) { setStatus('No image files found in that drop.'); return; }
+  var skipped = [];
   for (var i = 0; i < files.length; i++) {
     try {
-      var bmp = await createImageBitmap(files[i]);
+      var bmp;
+      try { bmp = await createImageBitmap(files[i], { imageOrientation: 'from-image' }); }
+      catch (e2) { bmp = await createImageBitmap(files[i]); }
       var stats = measure(bmp);
       photos.push({ file: files[i], name: files[i].name, bitmap: bmp,
         width: bmp.width, height: bmp.height, hash: stats.hash,
         sharpness: stats.sharpness, meanLuma: stats.meanLuma, touchesEdge: stats.touchesEdge });
-    } catch (e) { /* unreadable file: skip, reported in grid count */ }
+    } catch (e) { skipped.push(files[i].name); }
   }
   $('controls').hidden = false;
   renderGrid();
   setStatus(photos.length + ' photo(s) ready.' +
+    (skipped.length ? ' Could not read: ' + skipped.join(', ') + ' (HEIC: export as JPG first).' : '') +
     (!premium && photos.length > C.FREE_LIMIT ? ' Free covers ' + C.FREE_LIMIT + ' — premium does the whole batch.' : ''));
 }
 
@@ -92,7 +108,10 @@ function measure(bmp) {
       for (var xx = Math.floor(cx * cellW); xx < (cx + 1) * cellW; xx++) { s += luma[yy * w + xx]; c++; }
     hash += (s / c > mean ? '1' : '0');
   }
-  return { sharpness: n ? lap / n : 0, meanLuma: mean, hash: hash, touchesEdge: false };
+  var corner = (luma[0] + luma[w-1] + luma[(h-1)*w] + luma[h*w-1]) / 4, edgeDiff = 0, edgeN = 0;
+  for (var ex = 0; ex < w; ex++) { [ex, (h-1)*w+ex].forEach(function(i){ edgeN++; if (Math.abs(luma[i]-corner) > 45) edgeDiff++; }); }
+  for (var ey = 0; ey < h; ey++) { [ey*w, ey*w+w-1].forEach(function(i){ edgeN++; if (Math.abs(luma[i]-corner) > 45) edgeDiff++; }); }
+  return { sharpness: n ? lap / n : 0, meanLuma: mean, hash: hash, touchesEdge: edgeN && edgeDiff / edgeN > 0.18 };
 }
 
 function renderGrid() {
@@ -104,7 +123,7 @@ function renderGrid() {
     if (dupes[i]) flags.push('possible-duplicate');
     var tile = document.createElement('div'); tile.className = 'tile';
     var img = document.createElement('img');
-    img.src = URL.createObjectURL(p.file); img.alt = p.name;
+    if (!p.url) p.url = URL.createObjectURL(p.file); img.src = p.url; img.alt = p.name;
     var cap = document.createElement('p');
     cap.innerHTML = '<strong></strong><br>' + p.width + '×' + p.height + '<br>' +
       (flags.length ? '<span class="flag">' + flags.join(', ') + '</span>' : '<span class="ok">looks fine</span>');
@@ -146,13 +165,14 @@ function cleanedCanvas(photo, tolerance) {
 async function processAll() {
   var presetKeys = Array.from($('presets').querySelectorAll('input:checked')).map(function (i) { return i.value; });
   if (!presetKeys.length) { setStatus('Pick at least one marketplace pack.'); return; }
-  var gate = C.canProcess(photos.length, presetKeys, premium);
-  if (!gate.ok) { $('premiumModal').hidden = false; setStatus('That is a premium batch — see the premium card.'); return; }
   var watermark = $('watermark').value.trim();
-  if (watermark && !premium) { $('premiumModal').hidden = false; return; }
+  var gate = C.canProcess(photos.length, presetKeys, premium,
+    { watermark: !!watermark, sku: Object.keys(skuMap).length > 0 });
+  if (!gate.ok) { $('premiumModal').hidden = false; setStatus('That is a premium batch — see the premium card.'); return; }
   var tolerance = Number($('tolerance').value);
-  var outFiles = [], reportLines = [];
+  var outFiles = [], reportLines = [], seenNames = {};
   $('processBtn').disabled = true;
+  try {
   for (var i = 0; i < photos.length; i++) {
     setStatus('Working on ' + (i + 1) + ' of ' + photos.length + '…');
     await new Promise(function (r) { setTimeout(r, 0); });
@@ -165,7 +185,7 @@ async function processAll() {
       var ctx = cv.getContext('2d');
       if (preset.bg === 'white') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, preset.w, preset.h); }
       var rect = C.fitRect(cleaned.box.w, cleaned.box.h, preset);
-      if ($('shadow').checked && preset.bg === 'white') {
+      if ($('shadow').checked && preset.bg === 'white' && key !== 'amazon') {
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.16)';
         ctx.beginPath();
@@ -174,7 +194,7 @@ async function processAll() {
       }
       ctx.drawImage(cleaned.canvas, cleaned.box.x, cleaned.box.y, cleaned.box.w, cleaned.box.h,
         rect.x, rect.y, rect.w, rect.h);
-      if (watermark) {
+      if (watermark && key !== 'amazon') {
         ctx.font = '600 ' + Math.round(preset.w * 0.028) + 'px sans-serif';
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.textAlign = 'right';
@@ -183,25 +203,27 @@ async function processAll() {
       var blob = await new Promise(function (res) {
         cv.toBlob(res, preset.bg === 'transparent' ? 'image/png' : 'image/jpeg', 0.92);
       });
+      if (!blob) throw new Error('Could not encode ' + p.name);
       var bytes = new Uint8Array(await blob.arrayBuffer());
-      outFiles.push({ name: key + '/' + C.skuName(p.name, sku, key), bytes: bytes });
+      outFiles.push({ name: C.uniqueName(key + '/' + C.skuName(p.name, sku, key), seenNames), bytes: bytes });
     }
     var flags = C.qualityFlags(p);
     reportLines.push(p.name + ' — ' + (flags.length ? flags.join(', ') : 'ok'));
   }
   if (premium) {
     outFiles.push({ name: 'quality-report.txt',
-      bytes: new TextEncoder().encode('Catalogue Photo Pack quality check\n\n' + reportLines.join('\n') + '\n') });
+      bytes: new TextEncoder().encode('ShelfReady quality check\n\n' + reportLines.join('\n') + '\n') });
   }
   var zip = C.zipStore(outFiles);
   var url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
   var a = document.createElement('a');
-  a.href = url; a.download = 'catalogue-photo-pack.zip'; a.click();
+  a.href = url; a.download = 'shelfready.zip'; a.click();
   setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   $('report').hidden = false;
   $('reportBody').innerHTML = reportLines.map(function (l) {
     var d = document.createElement('div'); d.textContent = l; return d.outerHTML;
   }).join('');
-  setStatus('Done — ' + outFiles.length + ' file(s) in catalogue-photo-pack.zip');
+  setStatus('Done — ' + outFiles.length + ' file(s) in shelfready.zip');
+  } catch (err) { setStatus('Stopped: ' + err.message + ' Nothing was downloaded; try a smaller batch.'); }
   $('processBtn').disabled = false;
 }

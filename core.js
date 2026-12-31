@@ -1,4 +1,4 @@
-// Catalogue Photo Pack - shared logic. Runs in the browser and in tests.
+// ShelfReady - shared logic. Runs in the browser and in tests.
 (function (root) {
   'use strict';
   var PRESETS = {
@@ -16,14 +16,23 @@
     var base = (sku && String(sku).trim()) || String(filename || 'photo').replace(/\.[^.]+$/, '');
     base = base.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'photo';
     var ext = PRESETS[presetKey] && PRESETS[presetKey].bg === 'transparent' ? 'png' : 'jpg';
-    var n = index ? '-' + (index + 1) : '';
+    var n = index ? '-' + index : '';
     return base + n + '-' + presetKey + '.' + ext;
   }
 
   function parseSkuCsv(text) {
     var map = {};
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      var parts = line.split(',').map(function (s) { return s.trim(); });
+    String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach(function (line) {
+      var parts = [], cur = '', q = false;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line[i];
+        if (q) { if (ch === '"') { if (line[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+        else if (ch === '"') q = true;
+        else if (ch === ',' || ch === ';') { parts.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      parts.push(cur);
+      parts = parts.map(function (s) { return s.trim(); });
       if (parts.length >= 2 && parts[0] && parts[1] && !/^file(name)?$/i.test(parts[0])) {
         map[parts[0].toLowerCase()] = parts[1];
       }
@@ -55,6 +64,7 @@
 
   // Fit source box inside preset canvas with padding. Returns draw rect.
   function fitRect(srcW, srcH, preset) {
+    srcW = Math.max(1, srcW || 1); srcH = Math.max(1, srcH || 1);
     var availW = preset.w * (1 - preset.pad * 2);
     var availH = preset.h * (1 - preset.pad * 2);
     var scale = Math.min(availW / srcW, availH / srcH);
@@ -75,7 +85,7 @@
     return Math.round(255 * (dist - tolerance) / feather);
   }
 
-  // Licence key: CPP-XXXX-XXXX-XXXX with a checksum block. Offline check only;
+  // Licence key: SR-XXXX-XXXX-XXXX with a checksum block. Offline check only;
   // keys are issued per buyer after payment and bound by the issuer record.
   function licenceChecksum(body) {
     var h = 2166136261;
@@ -83,13 +93,14 @@
     return (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
   }
   function validLicence(key) {
-    var m = /^CPP-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/.exec(String(key || '').trim().toUpperCase());
+    var m = /^SR-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/.exec(String(key || '').trim().toUpperCase());
     if (!m) return false;
     return licenceChecksum(m[1] + m[2]) === m[3];
   }
 
-  function canProcess(count, presetKeys, premium) {
+  function canProcess(count, presetKeys, premium, opts) {
     if (premium) return { ok: true };
+    if (opts && (opts.watermark || opts.sku)) return { ok: false, reason: 'premium-option' };
     if (count > FREE_LIMIT) return { ok: false, reason: 'free-limit', limit: FREE_LIMIT };
     var locked = presetKeys.filter(function (k) { return FREE_PRESETS.indexOf(k) < 0; });
     if (locked.length) return { ok: false, reason: 'premium-preset', locked: locked };
@@ -112,6 +123,7 @@
     return (crc ^ 0xFFFFFFFF) >>> 0;
   }
   function zipStore(files) { // files: [{name, bytes:Uint8Array}]
+    if (files.length > 65535) throw new Error('Too many files for one ZIP - split the batch.');
     var enc = new TextEncoder();
     var chunks = [], central = [], offset = 0;
     files.forEach(function (f) {
@@ -148,7 +160,10 @@
     skuName: skuName, parseSkuCsv: parseSkuCsv, qualityFlags: qualityFlags,
     duplicateGroups: duplicateGroups, fitRect: fitRect, colourDist: colourDist,
     bgAlpha: bgAlpha, validLicence: validLicence, licenceChecksum: licenceChecksum,
-    canProcess: canProcess, crc32: crc32, zipStore: zipStore };
+    canProcess: canProcess, crc32: crc32, zipStore: zipStore,
+    uniqueName: function (name, seen) { if (!seen[name]) { seen[name]=1; return name; }
+      var dot=name.lastIndexOf('.'), stem=dot>0?name.slice(0,dot):name, ext=dot>0?name.slice(dot):'', i=++seen[name];
+      var out=stem+'-'+i+ext; while(seen[out]) out=stem+'-'+(++i)+ext; seen[out]=1; return out; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.CatalogueCore = api;
+  root.ShelfReadyCore = api; root.CatalogueCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

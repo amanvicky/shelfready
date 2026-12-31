@@ -44,9 +44,9 @@ t('background alpha feather', () => {
 });
 t('licence checksum', () => {
   const body = 'ABCD1234';
-  const key = 'CPP-ABCD-1234-' + C.licenceChecksum(body);
+  const key = 'SR-ABCD-1234-' + C.licenceChecksum(body);
   assert.equal(C.validLicence(key), true);
-  assert.equal(C.validLicence('CPP-ABCD-1234-XXXX'), false);
+  assert.equal(C.validLicence('SR-ABCD-1234-XXXX'), false);
   assert.equal(C.validLicence('nonsense'), false);
   assert.equal(C.validLicence(key.toLowerCase()), true);
 });
@@ -67,4 +67,20 @@ t('zip store structure', () => {
   assert.equal(dv.getUint16(zip.length - 22 + 10, true), 2);
   assert.equal(C.crc32(new TextEncoder().encode('123456789')), 0xCBF43926);
 });
+t('csv quoted bom semicolon', () => {
+  const m = C.parseSkuCsv('\uFEFFfilename;sku\n"IMG,1.jpg";"ABC-1"\n');
+  assert.equal(m['img,1.jpg'], 'ABC-1');
+});
+t('premium options gate', () => {
+  assert.equal(C.canProcess(5, ['amazon'], false, { watermark: true }).ok, false);
+  assert.equal(C.canProcess(5, ['amazon'], false, { sku: true }).ok, false);
+  assert.equal(C.canProcess(5, ['amazon'], true, { sku: true }).ok, true);
+});
+t('unique zip names', () => {
+  const seen = {};
+  assert.equal(C.uniqueName('amazon/a.jpg', seen), 'amazon/a.jpg');
+  assert.equal(C.uniqueName('amazon/a.jpg', seen), 'amazon/a-2.jpg');
+  assert.equal(C.uniqueName('amazon/a.jpg', seen), 'amazon/a-3.jpg');
+});
+t('fit rect degenerate', () => { const r=C.fitRect(0,0,C.PRESETS.amazon); assert.ok(r.w>0&&r.h>0); });
 console.log(n + ' tests passed');

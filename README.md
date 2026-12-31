@@ -1,4 +1,4 @@
-# Catalogue Photo Pack
+# ShelfReady
 
 Drop a folder of product photos, get marketplace-ready packs back.
 
@@ -11,7 +11,8 @@ renaming and cleaning backgrounds for every marketplace separately.
   strength slider, replaced with clean white or transparent
 - Marketplace sizing and padding: Amazon, Shopify, Etsy, WooCommerce, Meesho,
   transparent PNG
-- Product centred, soft shadow, optional watermark
+- Product centred, soft shadow, optional watermark (both skipped on the
+  Amazon pack — Amazon main images must be plain white with no text)
 - SKU renaming from a simple CSV (`filename,sku`)
 - Quality check before you list: blurry, dark, low-resolution and duplicate
   shots flagged by name
