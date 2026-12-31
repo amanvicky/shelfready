@@ -1,16 +1,15 @@
 // ShelfReady - shared logic. Runs in the browser and in tests.
 (function (root) {
   'use strict';
+  // India first: Meesho, Amazon India and Flipkart are the focus.
   var PRESETS = {
-    amazon:  { label: 'Amazon',      w: 2000, h: 2000, bg: 'white',       pad: 0.06 },
-    shopify: { label: 'Shopify',     w: 2048, h: 2048, bg: 'white',       pad: 0.08 },
-    etsy:    { label: 'Etsy',        w: 2700, h: 2025, bg: 'white',       pad: 0.07 },
-    woo:     { label: 'WooCommerce', w: 1200, h: 1200, bg: 'white',       pad: 0.08 },
-    meesho:  { label: 'Meesho',      w: 1080, h: 1080, bg: 'white',       pad: 0.06 },
+    meesho:  { label: 'Meesho',       w: 1080, h: 1080, bg: 'white',       pad: 0.06 },
+    amazon:  { label: 'Amazon India', w: 2000, h: 2000, bg: 'white',       pad: 0.06 },
+    flipkart:{ label: 'Flipkart',     w: 1500, h: 1500, bg: 'white',       pad: 0.06 },
     transparent: { label: 'Transparent PNG', w: 2000, h: 2000, bg: 'transparent', pad: 0.06 }
   };
   var FREE_LIMIT = 10;
-  var FREE_PRESETS = ['amazon'];
+  var FREE_PRESETS = ['meesho'];
 
   function skuName(filename, sku, presetKey, index) {
     var base = (sku && String(sku).trim()) || String(filename || 'photo').replace(/\.[^.]+$/, '');

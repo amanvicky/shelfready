@@ -2,17 +2,18 @@
 
 Drop a folder of product photos, get marketplace-ready packs back.
 
-Built for sellers who shoot on a phone and then spend an evening resizing,
-renaming and cleaning backgrounds for every marketplace separately.
+Built for Indian sellers who shoot on a phone and then spend an evening
+resizing, renaming and cleaning backgrounds for Meesho, Amazon India and
+Flipkart separately.
 
 ## What it does
 
 - Batch background cleanup for plain backgrounds (wall, table, sheet) with a
   strength slider, replaced with clean white or transparent
-- Marketplace sizing and padding: Amazon, Shopify, Etsy, WooCommerce, Meesho,
+- Marketplace sizing and padding: Meesho, Amazon India, Flipkart,
   transparent PNG
 - Product centred, soft shadow, optional watermark (both skipped on the
-  Amazon pack — Amazon main images must be plain white with no text)
+  Amazon India and Flipkart packs — main images must be plain white, no text)
 - SKU renaming from a simple CSV (`filename,sku`)
 - Quality check before you list: blurry, dark, low-resolution and duplicate
   shots flagged by name
@@ -26,7 +27,7 @@ thousand times, it costs the same.
 
 ## Free and premium
 
-Free: 10 photos, Amazon pack, background cleanup, quality flags.
+Free: 10 photos, Meesho pack, background cleanup, quality flags.
 
 Premium: unlimited batch, all marketplace packs, SKU renaming, watermark and
 the full quality report. One payment, no subscription — details are inside the

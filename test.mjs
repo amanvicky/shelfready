@@ -6,14 +6,16 @@ const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
 t('presets cover marketplaces', () => {
   assert.deepEqual(Object.keys(C.PRESETS).sort(),
-    ['amazon', 'etsy', 'meesho', 'shopify', 'transparent', 'woo']);
+    ['amazon', 'flipkart', 'meesho', 'transparent']);
+  assert.equal(C.PRESETS.amazon.label, 'Amazon India');
   assert.equal(C.PRESETS.amazon.w, 2000);
-  assert.equal(C.PRESETS.etsy.h, 2025);
+  assert.equal(C.PRESETS.flipkart.w, 1500);
+  assert.deepEqual(C.FREE_PRESETS, ['meesho']);
 });
 t('sku naming', () => {
   assert.equal(C.skuName('IMG 1234.jpg', 'SHOE-RED-9', 'amazon'), 'SHOE-RED-9-amazon.jpg');
   assert.equal(C.skuName('IMG 1234.jpg', '', 'transparent'), 'IMG-1234-transparent.png');
-  assert.equal(C.skuName('a.jpg', 'SKU/1', 'etsy'), 'SKU-1-etsy.jpg');
+  assert.equal(C.skuName('a.jpg', 'SKU/1', 'flipkart'), 'SKU-1-flipkart.jpg');
 });
 t('sku csv parse', () => {
   const m = C.parseSkuCsv('filename,sku\nIMG1.jpg,ABC-1\nimg2.png, ABC-2 \n');
@@ -51,15 +53,16 @@ t('licence checksum', () => {
   assert.equal(C.validLicence(key.toLowerCase()), true);
 });
 t('free gate', () => {
-  assert.equal(C.canProcess(10, ['amazon'], false).ok, true);
-  assert.equal(C.canProcess(11, ['amazon'], false).ok, false);
-  assert.equal(C.canProcess(5, ['etsy'], false).ok, false);
-  assert.equal(C.canProcess(500, ['etsy', 'shopify'], true).ok, true);
+  assert.equal(C.canProcess(10, ['meesho'], false).ok, true);
+  assert.equal(C.canProcess(11, ['meesho'], false).ok, false);
+  assert.equal(C.canProcess(5, ['amazon'], false).ok, false);
+  assert.equal(C.canProcess(5, ['flipkart'], false).ok, false);
+  assert.equal(C.canProcess(500, ['amazon', 'flipkart'], true).ok, true);
 });
 t('zip store structure', () => {
   const zip = C.zipStore([
     { name: 'amazon/a.jpg', bytes: new TextEncoder().encode('hello') },
-    { name: 'etsy/a.jpg', bytes: new TextEncoder().encode('world!') },
+    { name: 'flipkart/a.jpg', bytes: new TextEncoder().encode('world!') },
   ]);
   const dv = new DataView(zip.buffer);
   assert.equal(dv.getUint32(0, true), 0x04034b50);
@@ -72,9 +75,9 @@ t('csv quoted bom semicolon', () => {
   assert.equal(m['img,1.jpg'], 'ABC-1');
 });
 t('premium options gate', () => {
-  assert.equal(C.canProcess(5, ['amazon'], false, { watermark: true }).ok, false);
-  assert.equal(C.canProcess(5, ['amazon'], false, { sku: true }).ok, false);
-  assert.equal(C.canProcess(5, ['amazon'], true, { sku: true }).ok, true);
+  assert.equal(C.canProcess(5, ['meesho'], false, { watermark: true }).ok, false);
+  assert.equal(C.canProcess(5, ['meesho'], false, { sku: true }).ok, false);
+  assert.equal(C.canProcess(5, ['meesho'], true, { sku: true }).ok, true);
 });
 t('unique zip names', () => {
   const seen = {};

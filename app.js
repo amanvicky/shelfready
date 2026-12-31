@@ -11,7 +11,7 @@ Object.keys(C.PRESETS).forEach(function (key) {
   var label = document.createElement('label');
   var locked = !premium && C.FREE_PRESETS.indexOf(key) < 0;
   label.innerHTML = '<input type="checkbox" value="' + key + '"' +
-    (key === 'amazon' ? ' checked' : '') + '> ' + p.label + ' ' + p.w + '×' + p.h +
+    (key === 'meesho' ? ' checked' : '') + '> ' + p.label + ' ' + p.w + '×' + p.h +
     (locked ? ' <span class="flag">premium</span>' : '');
   $('presets').appendChild(label);
 });
@@ -185,7 +185,7 @@ async function processAll() {
       var ctx = cv.getContext('2d');
       if (preset.bg === 'white') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, preset.w, preset.h); }
       var rect = C.fitRect(cleaned.box.w, cleaned.box.h, preset);
-      if ($('shadow').checked && preset.bg === 'white' && key !== 'amazon') {
+      if ($('shadow').checked && preset.bg === 'white' && key !== 'amazon' && key !== 'flipkart') {
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.16)';
         ctx.beginPath();
@@ -194,7 +194,7 @@ async function processAll() {
       }
       ctx.drawImage(cleaned.canvas, cleaned.box.x, cleaned.box.y, cleaned.box.w, cleaned.box.h,
         rect.x, rect.y, rect.w, rect.h);
-      if (watermark && key !== 'amazon') {
+      if (watermark && key !== 'amazon' && key !== 'flipkart') {
         ctx.font = '600 ' + Math.round(preset.w * 0.028) + 'px sans-serif';
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.textAlign = 'right';
