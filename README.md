@@ -3,20 +3,25 @@
 Drop a folder of product photos, get marketplace-ready packs back.
 
 Built for Indian sellers who shoot on a phone and then spend an evening
-resizing, renaming and cleaning backgrounds for Meesho, Amazon India and
-Flipkart separately.
+resizing, renaming and cleaning backgrounds for Meesho, Amazon India,
+Flipkart, Myntra and AJIO separately.
 
 ## What it does
 
 - Batch background cleanup for plain backgrounds (wall, table, sheet) with a
   strength slider, replaced with clean white or transparent
-- Marketplace sizing and padding: Meesho, Amazon India, Flipkart,
-  transparent PNG
+- Marketplace sizing and padding: Meesho, Amazon India, Flipkart (square
+  white), Myntra (3:4 portrait, light grey, kept under ~950 KB), AJIO
+  (4:5 portrait, kept under ~950 KB), transparent PNG
 - Product centred, soft shadow, optional watermark (both skipped on the
   Amazon India and Flipkart packs — main images must be plain white, no text)
-- SKU renaming from a simple CSV (`filename,sku`)
+- SKU renaming from a simple CSV (`filename,sku`), or by sequence
+  (`KURTI` → `KURTI-001`, `KURTI-002`, …)
 - Quality check before you list: blurry, dark, low-resolution and duplicate
-  shots flagged by name
+  shots flagged by name, with a readiness score out of 100 and plain
+  instructions for fixing each flag
+- Gentle brighten/contrast for dull phone photos, remove-one-photo,
+  progress bar, and an after-preview in the grid
 - One ZIP download, a folder per marketplace
 
 ## Proof: before → after
@@ -50,9 +55,18 @@ thousand times, it costs the same.
 
 Free: 10 photos, Meesho pack, background cleanup, quality flags.
 
-Premium: unlimited batch, all marketplace packs, SKU renaming, watermark and
-the full quality report. One payment, no subscription — details are inside the
+Premium: unlimited batch, all marketplace packs, SKU renaming, watermark,
+the full quality report and a listing-manifest CSV inside the ZIP. One payment, no subscription — details are inside the
 app, on the Premium card.
+
+## Check the privacy claim yourself
+
+Open the app, turn Wi-Fi off / aeroplane mode on, drop a photo. It still
+works, because processing happens in the browser tab. No account, no
+analytics, no upload.
+
+Marketplace rules change by category; confirm the live rule in your seller
+panel before a big upload. No tool can guarantee a listing is accepted.
 
 ## Honest limits
 

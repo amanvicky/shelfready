@@ -6,6 +6,8 @@
     meesho:  { label: 'Meesho',       w: 1080, h: 1080, bg: 'white',       pad: 0.06 },
     amazon:  { label: 'Amazon India', w: 2000, h: 2000, bg: 'white',       pad: 0.06 },
     flipkart:{ label: 'Flipkart',     w: 1500, h: 1500, bg: 'white',       pad: 0.06 },
+    myntra:  { label: 'Myntra',       w: 1500, h: 2000, bg: '#f2f2f2',     pad: 0.06, maxKB: 950 },
+    ajio:    { label: 'AJIO',         w: 1600, h: 2000, bg: 'white',       pad: 0.06, maxKB: 950 },
     transparent: { label: 'Transparent PNG', w: 2000, h: 2000, bg: 'transparent', pad: 0.06 }
   };
   var FREE_LIMIT = 10;
@@ -84,6 +86,33 @@
     return Math.round(255 * (dist - tolerance) / feather);
   }
 
+  var FLAG_HELP = {
+    'low-resolution': 'Photo is small. Shoot closer or use the rear camera at full size.',
+    'possibly-blurry': 'Looks soft. Tap to focus, hold steady, shoot again.',
+    'very-dark': 'Too dark. Shoot near a window in daylight.',
+    'blown-out': 'Too bright, detail is lost. Avoid direct flash/sun.',
+    'product-touches-edge': 'Product is cut at the edge. Step back, keep margin all around.',
+    'possible-duplicate': 'Looks like another photo in this batch. Keep one.',
+    'unreadable': 'Could not read this file. Export it as JPG and try again.'
+  };
+  function readinessScore(flags) {
+    var score = 100, weights = { 'unreadable': 100, 'low-resolution': 25, 'possibly-blurry': 25,
+      'very-dark': 20, 'blown-out': 20, 'product-touches-edge': 15, 'possible-duplicate': 10 };
+    (flags || []).forEach(function (f) { score -= weights[f] || 10; });
+    return Math.max(0, score);
+  }
+  function sequenceSku(prefix, index) {
+    var base = String(prefix || 'ITEM').replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'ITEM';
+    return base.toUpperCase() + '-' + String(index + 1).padStart(3, '0');
+  }
+  function manifestCsv(rows) {
+    function q(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    var lines = ['output_file,source_file,sku,marketplace,width,height,readiness,flags'];
+    rows.forEach(function (r) { lines.push([r.output, r.source, r.sku || '', r.marketplace,
+      r.width, r.height, r.readiness, (r.flags || []).join(';')].map(q).join(',')); });
+    return lines.join('\n') + '\n';
+  }
+
   // Licence key: SR-XXXX-XXXX-XXXX with a checksum block. Offline check only;
   // keys are issued per buyer after payment and bound by the issuer record.
   function licenceChecksum(body) {
@@ -159,7 +188,8 @@
     skuName: skuName, parseSkuCsv: parseSkuCsv, qualityFlags: qualityFlags,
     duplicateGroups: duplicateGroups, fitRect: fitRect, colourDist: colourDist,
     bgAlpha: bgAlpha, validLicence: validLicence, licenceChecksum: licenceChecksum,
-    canProcess: canProcess, crc32: crc32, zipStore: zipStore,
+    canProcess: canProcess, crc32: crc32, zipStore: zipStore, FLAG_HELP: FLAG_HELP,
+    readinessScore: readinessScore, sequenceSku: sequenceSku, manifestCsv: manifestCsv,
     uniqueName: function (name, seen) { if (!seen[name]) { seen[name]=1; return name; }
       var dot=name.lastIndexOf('.'), stem=dot>0?name.slice(0,dot):name, ext=dot>0?name.slice(dot):'', i=++seen[name];
       var out=stem+'-'+i+ext; while(seen[out]) out=stem+'-'+(++i)+ext; seen[out]=1; return out; } };

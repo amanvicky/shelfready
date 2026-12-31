@@ -6,7 +6,7 @@ const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
 
 t('presets cover marketplaces', () => {
   assert.deepEqual(Object.keys(C.PRESETS).sort(),
-    ['amazon', 'flipkart', 'meesho', 'transparent']);
+    ['ajio', 'amazon', 'flipkart', 'meesho', 'myntra', 'transparent']);
   assert.equal(C.PRESETS.amazon.label, 'Amazon India');
   assert.equal(C.PRESETS.amazon.w, 2000);
   assert.equal(C.PRESETS.flipkart.w, 1500);
@@ -95,5 +95,35 @@ t('proof files + page links', () => {
   assert.ok(html.includes('See the proof first'));
   assert.equal((html.match(/proofs\//g) || []).length, 6);
   assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
+});
+t('india portrait presets', () => {
+  assert.equal(C.PRESETS.myntra.w + 'x' + C.PRESETS.myntra.h, '1500x2000');
+  assert.equal(C.PRESETS.ajio.w + 'x' + C.PRESETS.ajio.h, '1600x2000');
+  assert.ok(C.PRESETS.myntra.maxKB <= 950 && C.PRESETS.ajio.maxKB <= 950);
+  assert.equal(C.canProcess(5, ['myntra'], false).ok, false);
+  assert.equal(C.canProcess(5, ['myntra','ajio'], true).ok, true);
+});
+t('readiness + flag help', () => {
+  assert.equal(C.readinessScore([]), 100);
+  assert.ok(C.readinessScore(['possibly-blurry']) < 100);
+  assert.equal(C.readinessScore(['unreadable']), 0);
+  for (const f of ['low-resolution','possibly-blurry','very-dark','blown-out','product-touches-edge','possible-duplicate'])
+    assert.ok(C.FLAG_HELP[f].length > 10, f);
+});
+t('sequence sku + manifest', () => {
+  assert.equal(C.sequenceSku('kurti', 0), 'KURTI-001');
+  assert.equal(C.sequenceSku('Saree Silk', 11), 'SAREE-SILK-012');
+  const csv = C.manifestCsv([{output:'meesho/KURTI-001-meesho.jpg',source:'IMG,1.jpg',sku:'KURTI-001',marketplace:'Meesho',width:1080,height:1080,readiness:90,flags:['possibly-blurry']}]);
+  assert.ok(csv.startsWith('output_file,source_file,sku,marketplace'));
+  assert.ok(csv.includes('"IMG,1.jpg"') && csv.includes('KURTI-001'));
+});
+t('trust copy + real sample, no cartoon', () => {
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  assert.ok(html.includes('Do not trust us. Check it yourself.'));
+  assert.ok(html.includes('aeroplane mode'));
+  assert.ok(app.includes("fetch('proofs/backpack-before.jpg')"));
+  assert.ok(!app.includes('sample-bottle'));
+  assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]));
 });
 console.log(n + ' tests passed');

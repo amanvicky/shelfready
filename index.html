@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShelfReady — marketplace-ready product photos, on your own machine</title>
 <meta property="og:title" content="ShelfReady">
-<meta property="og:description" content="Drop product photos, get Meesho, Amazon India and Flipkart packs. Local, no upload, no credits.">
+<meta property="og:description" content="Drop product photos, get Meesho, Amazon India, Flipkart, Myntra and AJIO packs. Local, no upload, no credits.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23b3540a'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E">
-<meta name="description" content="Drop product photos, get clean Meesho, Amazon India and Flipkart packs. Batch background cleanup, sizing, SKU names and quality checks. Everything runs locally in your browser.">
+<meta name="description" content="Drop product photos, get clean Meesho, Amazon India, Flipkart, Myntra and AJIO packs. Batch background cleanup, sizing, SKU names and quality checks. Everything runs locally in your browser.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -23,8 +23,10 @@
 <main class="wrap">
   <h1>100 messy phone photos in.<br>Marketplace-ready packs out.</h1>
   <p class="sub">Drop a folder of product photos. Get clean white-background images sized for
-  Meesho, Amazon India and Flipkart — renamed by SKU, checked for blur and
+  Meesho, Amazon India, Flipkart, Myntra and AJIO — renamed by SKU, checked for blur and
   duplicates, packed in folders. No credits, no upload, no account.</p>
+  <p class="hinglish">Photo daalo, pack download karo. Photo aapke phone/computer se bahar nahi jaati.</p>
+  <ul class="chips"><li>No upload</li><li>No account</li><li>No credits</li><li>Works on phone photos</li><li>UPI payment for premium</li></ul>
 
   <section id="drop" tabindex="0" aria-label="Drop product photos">
     <p><strong>Drop product photos here</strong> or click to choose</p>
@@ -32,7 +34,7 @@
     a wall, table or sheet is fine.</p>
     <input type="file" id="fileInput" accept="image/*" multiple hidden>
     <p><button id="sampleBtn" class="ghost" type="button">No photos handy? Try a sample product</button></p>
-    <p class="small">Amazon India and Flipkart main images: watermark and shadow are skipped automatically — both reject them.</p>
+    <p class="small">Amazon India and Flipkart main images: watermark and shadow are skipped automatically — both reject them. Myntra gets a light-grey portrait pack, AJIO a 4:5 portrait pack.</p>
   </section>
 
   <section class="proofs" aria-label="Before and after samples">
@@ -111,12 +113,16 @@ IMG_6101.jpg — low-resolution</pre>
         <label>SKU list CSV (filename,sku) — optional
           <input type="file" id="skuInput" accept=".csv,text/csv">
         </label>
+        <label>Or name by sequence, e.g. KURTI → KURTI-001, KURTI-002
+          <input type="text" id="prefixInput" placeholder="KURTI">
+        </label>
+        <label><input type="checkbox" id="brighten"> Gentle brighten + contrast (for dull phone photos)</label>
       </fieldset>
     </div>
     <div class="row actions">
       <button id="processBtn" class="primary">Make my packs</button>
       <button id="clearBtn" class="ghost">Clear</button>
-      <span id="status" role="status"></span>
+      <span id="status" role="status"></span></div><div class="progress" hidden id="progressWrap"><div id="progressBar"></div></div><div class="row">
     </div>
   </section>
 
@@ -126,6 +132,27 @@ IMG_6101.jpg — low-resolution</pre>
   </section>
 
   <section id="grid"></section>
+
+  <section class="how trust">
+    <h2>Do not trust us. Check it yourself.</h2>
+    <ol>
+      <li>Open this page, then switch on aeroplane mode / turn Wi-Fi off. Drop a photo — it still works. That is because processing happens in this tab.</li>
+      <li>There is no account, no analytics and no upload button to a server. Your catalogue photos stay on your machine.</li>
+      <li>Try the free Meesho pack on your worst phone photo first. If the cleanup is not good enough for your product, do not pay — the honest limit is plain backgrounds.</li>
+    </ol>
+    <p class="small">Marketplace rules change and differ by category. ShelfReady sizes packs to the
+    commonly documented dimensions (Myntra 3:4 portrait on light grey, AJIO 4:5 portrait, square
+    white for Meesho/Amazon India/Flipkart) and keeps Myntra/AJIO files under about 950 KB.
+    Always confirm the live rule in your seller panel before a big upload. No tool can guarantee
+    a listing is accepted.</p>
+    <h3>Common questions</h3>
+    <p><strong>Will it work on saree/kurti photos on a bedsheet?</strong> Yes, that is the main case —
+    plain sheet, wall or table. Busy shop backgrounds and transparent glass are flagged, not faked.</p>
+    <p><strong>What if I sell on Meesho only?</strong> The free pack may be enough for small batches.
+    Premium is for the whole catalogue at once, all marketplaces, SKU names and the manifest.</p>
+    <p><strong>How do I pay?</strong> Premium details and UPI are on the Premium card inside the app.
+    You get a licence key by email; it works offline on your machine.</p>
+  </section>
 
   <section class="how">
     <h2>How it works</h2>
@@ -151,7 +178,8 @@ IMG_6101.jpg — low-resolution</pre>
     <p>Free covers 10 photos and the Meesho pack. Premium unlocks:</p>
     <ul>
       <li>Unlimited batch — process the whole catalogue at once</li>
-      <li>All marketplace packs: Amazon India, Flipkart, Meesho, transparent PNG</li>
+      <li>All marketplace packs: Amazon India, Flipkart, Meesho, Myntra, AJIO, transparent PNG</li>
+      <li>Listing manifest CSV (file, SKU, marketplace, size, readiness) inside the ZIP</li>
       <li>SKU renaming from your CSV</li>
       <li>Watermark and full quality report</li>
     </ul>
