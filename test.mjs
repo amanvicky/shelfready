@@ -88,8 +88,8 @@ t('unique zip names', () => {
 t('fit rect degenerate', () => { const r=C.fitRect(0,0,C.PRESETS.amazon); assert.ok(r.w>0&&r.h>0); });
 import { readFileSync, existsSync } from 'node:fs';
 t('proof files + page links', () => {
-  for (const f of ['bottle','kurti','shoe']) for (const s of ['before','after']) {
-    assert.ok(existsSync(new URL(`./proofs/${f}-${s}.svg`, import.meta.url)), `${f}-${s}`);
+  for (const f of ['backpack','kurti','shoe']) for (const s of ['before','after']) {
+    assert.ok(existsSync(new URL(`./proofs/${f}-${s}.jpg`, import.meta.url)), `${f}-${s}`);
   }
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('See the proof first'));

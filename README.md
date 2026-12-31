@@ -21,20 +21,20 @@ Flipkart separately.
 
 ## Proof: before → after
 
-Sample products drawn for the demo page (drop your own photo in the app to
-check with a real one — free):
+Real sample photos cleaned with the same plain-background method (drop your
+own photo in the app to check — free):
 
 | Phone photo | Marketplace pack |
 |---|---|
-| ![Steel bottle on wall and table](proofs/bottle-before.svg) | ![Steel bottle on white, Meesho 1080×1080](proofs/bottle-after.svg) |
-| ![Teal kurti on a sheet](proofs/kurti-before.svg) | ![Teal kurti on white, Amazon India 2000×2000](proofs/kurti-after.svg) |
-| ![Red shoe on shop floor](proofs/shoe-before.svg) | ![Red shoe on white, Flipkart 1500×1500](proofs/shoe-after.svg) |
+| ![Navy backpack on table and wall](proofs/backpack-before.jpg) | ![Navy backpack on white, Meesho 1080×1080](proofs/backpack-after.jpg) |
+| ![Teal kurti on a sheet](proofs/kurti-before.jpg) | ![Teal kurti on white, Amazon India 2000×2000](proofs/kurti-after.jpg) |
+| ![Red shoe on shop floor](proofs/shoe-before.jpg) | ![Red shoe on white, Flipkart 1500×1500](proofs/shoe-after.jpg) |
 
 One ZIP comes back, a folder per marketplace, files renamed by SKU:
 
 ```
 shelfready.zip
-├─ meesho/    BOTTLE-STEEL-750-meesho.jpg
+├─ meesho/    BACKPACK-NAVY-meesho.jpg
 ├─ amazon/    KURTI-TEAL-M-amazon.jpg
 ├─ flipkart/  SHOE-RED-9-flipkart.jpg
 └─ quality-report.txt

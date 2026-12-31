@@ -133,28 +133,55 @@ function renderGrid() {
   });
 }
 
-// Remove plain background: sample the four corners, fade pixels close to that colour.
+// Remove plain background: flood-fill from the borders through pixels close
+// to a corner colour (wall/table/sheet can differ), stopping at sharp edges
+// so a white sole or steel body is not eaten. Enclosed background (inside a
+// handle loop) close to a corner colour is cleared too.
 function cleanedCanvas(photo, tolerance) {
-  var maxSide = 2400;
+  var maxSide = 1600;
   var scale = Math.min(1, maxSide / Math.max(photo.width, photo.height));
   var w = Math.round(photo.width * scale), h = Math.round(photo.height * scale);
   var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   var ctx = cv.getContext('2d'); ctx.drawImage(photo.bitmap, 0, 0, w, h);
   var img = ctx.getImageData(0, 0, w, h), d = img.data;
-  var corners = [[2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3]];
-  var bg = [0, 0, 0];
-  corners.forEach(function (c) {
-    var i = (c[1] * w + c[0]) * 4;
-    bg[0] += d[i] / 4; bg[1] += d[i + 1] / 4; bg[2] += d[i + 2] / 4;
+  var corners = [[2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3]].map(function (c) {
+    var i = (c[1] * w + c[0]) * 4; return [d[i], d[i + 1], d[i + 2]];
   });
+  var tol = tolerance + 27, n = w * h;
+  var cand = new Uint8Array(n), near = new Uint8Array(n);
+  for (var p = 0; p < n; p++) {
+    var i = p * 4, best = 1e9;
+    for (var k = 0; k < 4; k++) {
+      var dist = C.colourDist(d[i], d[i + 1], d[i + 2], corners[k][0], corners[k][1], corners[k][2]);
+      if (dist < best) best = dist;
+    }
+    if (best < tol) cand[p] = 1;
+    if (best < 45) near[p] = 1;
+  }
+  var bg = new Uint8Array(n), queue = new Int32Array(n), head = 0, tail = 0;
+  function seed(p) { if (cand[p] && !bg[p]) { bg[p] = 1; queue[tail++] = p; } }
+  for (var x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+  for (var y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+  while (head < tail) {
+    var cur = queue[head++], cx = cur % w, cy = (cur - cx) / w, ci = cur * 4;
+    var nb = [cx > 0 ? cur - 1 : -1, cx < w - 1 ? cur + 1 : -1,
+              cy > 0 ? cur - w : -1, cy < h - 1 ? cur + w : -1];
+    for (var j = 0; j < 4; j++) {
+      var q = nb[j];
+      if (q < 0 || bg[q] || !cand[q]) continue;
+      var qi = q * 4;
+      if (C.colourDist(d[qi], d[qi + 1], d[qi + 2], d[ci], d[ci + 1], d[ci + 2]) < 42) {
+        bg[q] = 1; queue[tail++] = q;
+      }
+    }
+  }
   var minX = w, minY = h, maxX = 0, maxY = 0;
-  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-    var i2 = (y * w + x) * 4;
-    var dist = C.colourDist(d[i2], d[i2 + 1], d[i2 + 2], bg[0], bg[1], bg[2]);
-    d[i2 + 3] = C.bgAlpha(dist, tolerance);
-    if (d[i2 + 3] > 40) {
-      if (x < minX) minX = x; if (x > maxX) maxX = x;
-      if (y < minY) minY = y; if (y > maxY) maxY = y;
+  for (var p2 = 0; p2 < n; p2++) {
+    d[p2 * 4 + 3] = (bg[p2] || near[p2]) ? 0 : 255;
+    if (d[p2 * 4 + 3] > 40) {
+      var px = p2 % w, py = (p2 - px) / w;
+      if (px < minX) minX = px; if (px > maxX) maxX = px;
+      if (py < minY) minY = py; if (py > maxY) maxY = py;
     }
   }
   ctx.putImageData(img, 0, 0);
