@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ShelfReady — marketplace-ready product photos, on your own machine</title>
+<title>ShelfReady — phone photo in, marketplace-ready catalogue out</title>
+<meta name="description" content="Indian sellers: drop phone photos, download Meesho, Amazon India, Flipkart, Myntra and AJIO packs — cleaned, sized, SKU-named and quality-checked. No upload, no account, no credits. First 10 photos free.">
+<link rel="canonical" href="https://amanvicky.github.io/shelfready/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://amanvicky.github.io/shelfready/">
 <meta property="og:title" content="ShelfReady">
-<meta property="og:description" content="Drop product photos, get Meesho, Amazon India, Flipkart, Myntra, AJIO, WhatsApp and Instagram packs. Local, no upload, no credits.">
+<meta property="og:description" content="Your product is good. Your photo is losing the sale. Drop phone photos, get marketplace-ready packs for Meesho, Amazon India, Flipkart, Myntra and AJIO. No upload, no credits.">
 <meta property="og:image" content="https://amanvicky.github.io/shelfready/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -16,7 +20,6 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="Drop product photos, get clean Meesho, Amazon India, Flipkart, Myntra, AJIO, WhatsApp and Instagram packs. Batch background cleanup, sizing, SKU names and quality checks. Everything runs locally in your browser.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -24,18 +27,49 @@
 <header>
   <div class="wrap">
     <span class="brand"><img src="logo-mark.svg" alt="" width="38" height="38"><strong>Shelf<span>Ready</span></strong></span>
-    <span class="tag">runs on your machine · photos never upload</span>
+    <nav class="topnav" aria-label="Page">
+      <a href="#proof">Proof</a><a href="#why">Why not a remover?</a><a href="#trust">Trust check</a>
+    </nav>
+    <span class="tag">photos never upload</span>
     <button id="premiumBtn" class="ghost">Premium</button>
   </div>
 </header>
 
 <main class="wrap">
-  <h1>100 messy phone photos in.<br>Marketplace-ready packs out.</h1>
-  <p class="sub">Drop a folder of product photos. Get clean white-background images sized for
-  Meesho, Amazon India, Flipkart, Myntra, AJIO, WhatsApp catalogue and Instagram — renamed by SKU, checked for blur and
-  duplicates, packed in folders. No credits, no upload, no account.</p>
-  <p class="hinglish">Photo daalo, pack download karo. Photo aapke phone/computer se bahar nahi jaati.</p>
-  <ul class="chips"><li>No upload</li><li>No account</li><li>No credits</li><li>Works on phone photos</li><li>UPI payment for premium</li><li>GPS/EXIF stripped</li><li>Installable, works offline</li></ul>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">For Indian sellers shooting on a phone</p>
+      <h1>Your product is good.<br>Your photo is <span>losing the sale.</span></h1>
+      <p class="sub">Bedsheet, wall, shop floor — drop those phone photos here. ShelfReady returns
+      clean, correctly sized packs for every marketplace, renamed by SKU and checked before you list.
+      The evening of resizing and renaming, gone.</p>
+      <p class="hinglish">Photo daalo, pack download karo. Photo aapke phone/computer se bahar nahi jaati.</p>
+      <p class="hero-cta">
+        <button id="tryFreeBtn" class="primary big" type="button">Try my first 10 photos free</button>
+        <a class="ghostlink" href="#proof">See before → after</a>
+      </p>
+      <p class="small">No account. No credits. No upload — it runs in this tab, even offline.</p>
+      <ul class="chips"><li>No upload</li><li>No account</li><li>No credits</li><li>GPS/EXIF stripped</li><li>Works offline</li></ul>
+    </div>
+    <figure class="hero-proof">
+      <div class="pair">
+        <span class="shot"><img src="proofs/kurti-before.jpg" alt="Teal kurti phone photo on a pink sheet" width="640" height="640"><em>Phone photo</em></span>
+        <span class="arrow" aria-hidden="true">→</span>
+        <span class="shot"><img src="proofs/kurti-after.jpg" alt="Teal kurti centred on clean white, ready for Amazon India" width="640" height="640"><em>Listing-ready</em></span>
+      </div>
+      <figcaption>Same kurti. Same phone photo. One drop in between.</figcaption>
+    </figure>
+  </section>
+
+  <section class="strip" aria-label="Marketplace packs">
+    <p><strong>One drop, every pack:</strong>
+    <span>Meesho</span><span>Amazon India</span><span>Flipkart</span><span>Myntra</span><span>AJIO</span><span>WhatsApp catalogue</span><span>Instagram</span><span>Transparent PNG</span></p>
+    <div class="nums">
+      <div><strong>8</strong><small>packs from one drop</small></div>
+      <div><strong>10</strong><small>photos free to check us</small></div>
+      <div><strong>0</strong><small>uploads, accounts, credits</small></div>
+    </div>
+  </section>
 
   <section id="drop" tabindex="0" aria-label="Drop product photos">
     <p><strong>Drop product photos here</strong> or click to choose</p>
@@ -46,7 +80,7 @@
     <p class="small">Amazon India and Flipkart main images: watermark and shadow are skipped automatically — both reject them. Myntra gets a light-grey portrait pack, AJIO a 4:5 portrait pack.</p>
   </section>
 
-  <section class="proofs" aria-label="Before and after samples">
+  <section class="proofs" id="proof" aria-label="Before and after samples">
     <h2>See the proof first</h2>
     <p class="sub">Same product, phone photo on the left, marketplace pack on the right.
     Real sample photos, cleaned with the same plain-background method — drop your own photo above and check the result yourself, free.</p>
@@ -187,7 +221,37 @@ IMG_6101.jpg — low-resolution</pre>
 
   <section id="grid"></section>
 
-  <section class="how trust">
+    <section class="why" id="why">
+    <h2>“I can do this with a free background remover.”</h2>
+    <p class="sub">A remover gives you one cut-out image. Then you still resize it five ways,
+    rename 100 files, pick the main image, make the size chart, and find the blurry shots
+    after the seller panel rejects them. That is the actual evening of work.</p>
+    <div class="why-grid">
+      <div class="why-card dim">
+        <h3>Free remover</h3>
+        <ul><li>One image at a time</li><li>Credits or watermark</li><li>Your photo uploads to their server</li><li>Sizing, naming, checking — still on you</li></ul>
+      </div>
+      <div class="why-card win">
+        <h3>ShelfReady</h3>
+        <ul><li>Whole catalogue in one drop</li><li>8 marketplace packs, correct sizes</li><li>SKU names, hero pick, size chart, variant sheet</li><li>Blur / duplicate / rejection-risk check before you list</li><li>Nothing uploads. Ever.</li></ul>
+      </div>
+    </div>
+    <p class="small">Honest limit, upfront: cleanup needs a plain background — sheet, wall, table.
+    Busy scenes get flagged for a re-take, not faked. Test it on your worst photo, free, before believing any of this.</p>
+  </section>
+
+  <section class="teaser">
+    <h2>Free proves it. Premium finishes the catalogue.</h2>
+    <p>Free: 10 photos, Meesho pack — enough to judge the cleanup on your own products.
+    Premium is for the full job: every photo, all 8 packs, studio fix for yellow room light,
+    brand backdrop and logo, hero image per product, detail crops, size-chart and feature-card
+    images, listing sheet in upload order, and a saved recipe so next month's catalogue is one click.
+    One payment, no subscription, no credits — details are on the Premium card.</p>
+    <p><button id="premiumTeaserBtn" class="primary big" type="button">See what premium finishes</button>
+    <a class="ghostlink" href="https://wa.me/?text=ShelfReady%3A%20phone%20photo%20daalo%2C%20Meesho%2FAmazon%2FFlipkart-ready%20pack%20download%20karo.%20No%20upload%2C%20no%20credits%2C%20first%2010%20free%3A%20https%3A%2F%2Famanvicky.github.io%2Fshelfready%2F" target="_blank" rel="noopener">Share on WhatsApp</a></p>
+  </section>
+
+<section class="how trust" id="trust">
     <h2>Do not trust us. Check it yourself.</h2>
     <ol>
       <li>Open this page, then switch on aeroplane mode / turn Wi-Fi off. Drop a photo — it still works. That is because processing happens in this tab.</li>
@@ -209,6 +273,10 @@ IMG_6101.jpg — low-resolution</pre>
     sheet, rescue report, SKU names and the manifest — the evening of manual work, gone.</p>
     <p><strong>How do I pay?</strong> Premium details and UPI are on the Premium card inside the app.
     You get a licence key by email; it works offline on your machine.</p>
+    <p><strong>I only have a phone, no computer?</strong> This page works in a phone browser and can be
+    installed like an app. Drop photos from your gallery, download the ZIP, upload from the seller app.</p>
+    <p><strong>Will my photos be used anywhere?</strong> They never leave your device — there is no server
+    to send them to. Turn on aeroplane mode and try; that is the proof, not our word.</p>
   </section>
 
   <section class="how">
@@ -226,8 +294,11 @@ IMG_6101.jpg — low-resolution</pre>
 </main>
 
 <footer class="wrap small">
-  ShelfReady · by Elugam Labs · <a href="mailto:elugam.labs@gmail.com">elugam.labs@gmail.com</a>
+  ShelfReady · by Elugam Labs · <a href="mailto:elugam.labs@gmail.com">elugam.labs@gmail.com</a> ·
+  Know a seller still resizing photos at midnight? <a href="https://wa.me/?text=ShelfReady%3A%20phone%20photo%20daalo%2C%20marketplace-ready%20pack%20download%20karo.%20First%2010%20free%3A%20https%3A%2F%2Famanvicky.github.io%2Fshelfready%2F" target="_blank" rel="noopener">Send them this on WhatsApp</a>
 </footer>
+
+<div class="sticky-cta"><button id="stickyTryBtn" class="primary" type="button">Try 10 photos free — no upload</button></div>
 
 <div id="premiumModal" hidden role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
   <div class="card">

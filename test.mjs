@@ -91,7 +91,7 @@ t('proof files + page links', () => {
   }
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('See the proof first'));
-  assert.equal((html.match(/proofs\//g) || []).length, 6);
+  assert.equal((html.match(/proofs\//g) || []).length, 8); // 6 proof grid + 2 hero
   assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
 });
 t('india portrait presets', () => {
@@ -242,6 +242,21 @@ t('ultimate premium gate + wiring, no public price', () => {
   assert.ok(app.includes('variant-sheet.csv') && app.includes('shelfready-processed'));
   assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
   assert.ok(!app.includes('1999') && !app.includes('1,999'));
+});
+t('marketing hook, objection, teaser, share — no fake proof, no public price', () => {
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+  assert.ok(html.includes('Your product is good.') && html.includes('losing the sale'));
+  assert.ok(html.includes('Try my first 10 photos free') && html.includes('hero-proof'));
+  assert.ok(html.includes('free background remover') && html.includes('That is the actual evening of work'));
+  assert.ok(html.includes('Free proves it. Premium finishes the catalogue.'));
+  assert.ok(html.includes('wa.me') && html.includes('sticky-cta'));
+  for (const id of ['tryFreeBtn','stickyTryBtn','premiumTeaserBtn'])
+    assert.ok(html.includes(id) && app.includes(id), id);
+  assert.ok(css.includes('.hero') && css.includes('.sticky-cta'));
+  assert.ok(!/lakh sellers|10,000 sellers|trusted by|testimonial/i.test(html), 'no invented social proof');
+  assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
 });
 const okKey = await C.validLicence(TEST_KEY);
 assert.equal(okKey, true); n++; console.log('ok - signed licence verifies');

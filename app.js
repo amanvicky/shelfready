@@ -88,6 +88,13 @@ $('clearBtn').addEventListener('click', function () {
   $('fileInput').value=''; $('skuInput').value=''; $('watermark').value=''; if($('prefixInput'))$('prefixInput').value=''; setStatus('');
 });
 $('premiumBtn').addEventListener('click', openPremium);
+if ($('premiumTeaserBtn')) $('premiumTeaserBtn').addEventListener('click', openPremium);
+['tryFreeBtn','stickyTryBtn'].forEach(function (id) {
+  if ($(id)) $(id).addEventListener('click', function () {
+    $('drop').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('fileInput').click();
+  });
+});
 $('presets').addEventListener('change', function (ev) {
   // Desire first: keep the locked pack ticked, show what it unlocks for this batch.
   if (!premium && ev.target.checked && C.FREE_PRESETS.indexOf(ev.target.value) < 0) openPremium();

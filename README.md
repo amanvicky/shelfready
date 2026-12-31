@@ -2,7 +2,11 @@
 
 # ShelfReady
 
-Drop a folder of product photos, get marketplace-ready packs back.
+Your product is good. Your photo is losing the sale.
+
+Drop a folder of phone photos, get marketplace-ready packs back — the whole
+listing job (sizes, SKU names, hero image, size chart, quality check), not
+just a background cut-out. First 10 photos free, no upload, no credits.
 
 Built for Indian sellers who shoot on a phone and then spend an evening
 resizing, renaming and cleaning backgrounds for Meesho, Amazon India,
