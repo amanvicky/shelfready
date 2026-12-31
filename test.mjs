@@ -126,4 +126,12 @@ t('trust copy + real sample, no cartoon', () => {
   assert.ok(!app.includes('sample-bottle'));
   assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]));
 });
+t('logo favicon social wired', () => {
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  for (const f of ['logo.svg','logo-mark.svg','favicon.svg','social-preview.png','apple-touch-icon.png','favicon-32.png'])
+    assert.ok(existsSync(new URL('./'+f, import.meta.url)), f);
+  assert.ok(html.includes('href="favicon.svg"') && html.includes('logo-mark.svg'));
+  assert.ok(html.includes('og:image') && html.includes('social-preview.png'));
+  assert.ok(!html.includes("font-size='58'"), 'old S favicon gone');
+});
 console.log(n + ' tests passed');

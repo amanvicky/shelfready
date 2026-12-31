@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShelfReady logo">
+  <title>ShelfReady</title>
+  <rect width="512" height="512" rx="112" fill="#16202c"/>
+  <!-- product box -->
+  <rect x="122" y="146" width="156" height="154" rx="16" fill="#e8760a"/>
+  <rect x="188" y="146" width="24" height="154" fill="#fff4e0"/>
+  <rect x="122" y="191" width="156" height="10" fill="#16202c"/>
+  <!-- bottle -->
+  <rect x="330" y="138" width="44" height="30" rx="8" fill="#fff4e0"/>
+  <rect x="340" y="164" width="24" height="40" rx="6" fill="#17a398"/>
+  <rect x="314" y="198" width="76" height="102" rx="18" fill="#17a398"/>
+  <rect x="330" y="228" width="44" height="40" rx="8" fill="#fff4e0"/>
+  <!-- shelf -->
+  <rect x="88" y="316" width="336" height="36" rx="18" fill="#fff4e0"/>
+  <rect x="138" y="352" width="28" height="56" rx="10" fill="#fff4e0"/>
+  <rect x="346" y="352" width="28" height="56" rx="10" fill="#fff4e0"/>
+  <!-- ready check -->
+  <circle cx="392" cy="392" r="62" fill="#12805c" stroke="#fff4e0" stroke-width="10"/>
+  <path d="M360 394 L383 417 L426 366" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

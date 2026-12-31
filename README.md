@@ -1,3 +1,5 @@
+<p align="left"><img src="logo.svg" alt="ShelfReady — marketplace photo packs" width="420"></p>
+
 # ShelfReady
 
 Drop a folder of product photos, get marketplace-ready packs back.
