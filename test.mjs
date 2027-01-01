@@ -265,6 +265,13 @@ t('marketing hook, objection, teaser, share — no fake proof, no public price',
   assert.ok(!/lakh sellers|10,000 sellers|trusted by|testimonial/i.test(html), 'no invented social proof');
   assert.ok(!/₹1,999/.test(html.split('premiumModal')[0]), 'no price before premium modal');
 });
+t('negative terms are indirect fine print only', () => {
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+  assert.ok(!/no refunds|all sales are final/i.test(html), 'no prominent refund wording');
+  assert.ok(html.includes('class="fineprint"') && html.includes('final basis'), 'indirect fine print present');
+  assert.ok(css.includes('.fineprint{font-size:11px'), 'fine print is small');
+});
 const okKey = await C.validLicence(TEST_KEY);
 assert.equal(okKey, true); n++; console.log('ok - signed licence verifies');
 const tampered = 'SR2.' + Buffer.from(JSON.stringify({p:'shelfready',plan:'premium',buyer:'Attacker',email:'a@b.in',iat:1})).toString('base64url') + '.' + TEST_KEY.split('.')[2];

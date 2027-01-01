@@ -8,6 +8,7 @@ header .tag{color:var(--muted);font-size:14px;flex:1}
 h1{font-size:38px;line-height:1.15;margin:44px 0 12px}
 .sub{color:var(--muted);max-width:640px;margin:0 0 28px}
 .small{font-size:14px;color:var(--muted)}
+.fineprint{font-size:11px;color:var(--muted);line-height:1.5}
 #drop{border:2px dashed #c3cad2;border-radius:10px;background:#fff;padding:44px 20px;text-align:center;cursor:pointer}
 #drop.over{border-color:var(--accent);background:#fff7ef}
 #controls{margin-top:26px}

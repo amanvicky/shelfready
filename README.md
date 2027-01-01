@@ -85,7 +85,7 @@ file-name patterns, a saved shop recipe so the next catalogue is one click,
 and a warning when a photo was already processed in an earlier catalogue.
 The premium card shows your own batch in numbers — photos, finished
 images, and the manual hours it replaces.
-One payment, no subscription — details are inside the app, on the Premium card. All sales are final — no refunds; try the free tier first.
+One payment, no subscription — details are inside the app, on the Premium card. Try the free tier first. Terms apply.
 
 ## Check the privacy claim yourself
 
