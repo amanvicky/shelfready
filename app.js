@@ -7,6 +7,7 @@ var premium = false;
 var logoBitmap = null;
 async function refreshPremium() {
   premium = await C.validLicence(localStorage.getItem('shelfready-licence') || '');
+  if (premium && window.trackLicence) { var _l=C.parseLicence(localStorage.getItem('shelfready-licence')||''); trackLicence('shelfready', localStorage.getItem('shelfready-licence'), _l&&_l.payload.buyer, _l&&_l.payload.company); }
   $('premiumBtn').textContent = premium ? 'Premium active' : 'Premium';
   return premium;
 }
@@ -163,6 +164,7 @@ $('closePremium').addEventListener('click', function () { $('premiumModal').hidd
 $('activateBtn').addEventListener('click', async function () {
   if (await C.validLicence($('licenceInput').value)) {
     premium = true; localStorage.setItem('shelfready-licence', $('licenceInput').value.trim());
+    if (window.trackLicence) { var _l2=C.parseLicence($('licenceInput').value); trackLicence('shelfready', $('licenceInput').value, _l2&&_l2.payload.buyer, _l2&&_l2.payload.company); }
     $('premiumBtn').textContent = 'Premium active';
     $('licenceStatus').textContent = 'Activated. Thank you.';
     setTimeout(function () { $('premiumModal').hidden = true; }, 700);
